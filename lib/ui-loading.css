@@ -72,3 +72,18 @@ button.is-loading:hover,
   width: 12px;
   height: 12px;
 }
+
+.cleanup-preview {
+  box-sizing: border-box;
+  width: min(390px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 16px;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid GrayText;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.cleanup-preview::backdrop { background: rgb(0 0 0 / 55%); }
+.cleanup-preview form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }

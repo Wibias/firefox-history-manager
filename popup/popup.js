@@ -382,13 +382,16 @@ async function addRuleScope(scope) {
 }
 
 runGlobalCleanupBtn.addEventListener("click", async () => {
+  runGlobalCleanupBtn.disabled = true;
   try {
+    const scope = await confirmManualCleanup();
+    if (!scope) return;
     await runWithCleaningIndicator({
       button: runGlobalCleanupBtn,
       statusEl: globalCleanupStatus,
       loadingLabel: "Bereinige…",
       runningMessage: "Globale Bereinigung läuft",
-      task: async () => browser.runtime.sendMessage({ action: "runGlobalCleanup" })
+      task: async () => browser.runtime.sendMessage({ action: "runGlobalCleanup", scope })
     });
 
     showCleaningResult(globalCleanupStatus, "Globale Bereinigung abgeschlossen.", "done");
@@ -396,8 +399,11 @@ runGlobalCleanupBtn.addEventListener("click", async () => {
     flashSuccess(runGlobalCleanupBtn);
   } catch (error) {
     console.error(error);
-    showCleaningResult(globalCleanupStatus, "Bereinigung fehlgeschlagen.", "error");
+    showCleaningResult(globalCleanupStatus, error?.message || "Bereinigung fehlgeschlagen.", "error");
     setStatus("Fehler bei globaler Bereinigung");
+  } finally {
+    runGlobalCleanupBtn.disabled = false;
+    runGlobalCleanupBtn.focus();
   }
 });
 

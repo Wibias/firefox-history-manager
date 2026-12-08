@@ -319,3 +319,38 @@ test("denied OISD network permissions fail closed for the full list", async () =
   await assert.rejects(e.eval('downloadOisdListText("full")'), /Netzwerk-Berechtigung/);
   assert.equal(e.eval("networkCalls"), 0);
 });
+
+test("manual cleanup previews the saved cutoff without deleting or overpromising other data", async () => {
+  const fixtures = [
+    { url: "https://old.example/path", lastVisitTime: Date.now() - 10 * 86400000 },
+    { url: "https://fresh.example/path", lastVisitTime: Date.now() },
+  ];
+  const e = makeEnvironment({ globalCleanup: { mode: "days", days: 3, deleteCookies: true } }, fixtures);
+  e.browser.permissions.contains = async () => true;
+  await e.startBackground();
+  const preview = await e.eval("getSettings().then(settings => previewManualCleanup(settings.globalCleanup))");
+  assert.deepEqual(Array.from(preview.domains), ["old.example"]);
+  assert.equal(preview.scope.cookies, false);
+  assert.equal(e.visits.length, 2);
+  await assert.rejects(e.eval("executeGlobalCleanup(true)"), /Vorschau/);
+  assert.equal(e.visits.length, 2);
+  e.context.confirmed = { ...preview.scope, cutoff: preview.scope.cutoff - 1000 };
+  await assert.rejects(e.eval("executeGlobalCleanup(true, confirmed)"), /Löschumfang/);
+  assert.equal(e.visits.length, 2);
+  e.context.confirmed = preview.scope;
+  await e.eval("executeGlobalCleanup(true, confirmed)");
+  assert.deepEqual(e.visits.map(item => item.url), ["https://fresh.example/path"]);
+  assert.equal(e.calls.browsingClears.length, 0);
+});
+
+test("a permission change invalidates a confirmed manual cleanup scope", async () => {
+  const e = makeEnvironment({ globalCleanup: { mode: "all", deleteCookies: true } },
+    [{ url: "https://keep.example", lastVisitTime: 123 }]);
+  await e.startBackground();
+  e.context.confirmed = (await e.eval("getSettings().then(settings => previewManualCleanup(settings.globalCleanup))")).scope;
+  assert.equal(e.context.confirmed.cookies, false);
+  e.browser.permissions.contains = async () => true;
+  await assert.rejects(e.eval("executeGlobalCleanup(true, confirmed)"), /Löschumfang/);
+  assert.equal(e.visits.length, 1);
+  assert.equal(e.calls.browsingClears.length, 0);
+});

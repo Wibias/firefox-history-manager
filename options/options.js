@@ -745,30 +745,27 @@ addRuleForm.addEventListener("submit", async (event) => {
 });
 
 runNowBtn.addEventListener("click", async () => {
+  runNowBtn.disabled = true;
   try {
+    const scope = await confirmManualCleanup();
+    if (!scope) return;
     await runWithCleaningIndicator({
       button: runNowBtn,
       statusEl: runNowStatus,
       loadingLabel: "Bereinige…",
       runningMessage: "Globale Bereinigung läuft",
       task: async () => {
-        await browser.runtime.sendMessage({ action: "runGlobalCleanup" });
+        await browser.runtime.sendMessage({ action: "runGlobalCleanup", scope });
         await loadSettings();
       }
     });
-
-    showCleaningResult(
-      runNowStatus,
-      "Bereinigung abgeschlossen. Details siehe Statistik oben.",
-      "done"
-    );
+    showCleaningResult(runNowStatus, "Bereinigung abgeschlossen. Details siehe Statistik oben.", "done");
   } catch (error) {
     console.error(error);
-    showCleaningResult(
-      runNowStatus,
-      "Bereinigung fehlgeschlagen. Bitte Konsole prüfen.",
-      "error"
-    );
+    showCleaningResult(runNowStatus, error?.message || "Bereinigung fehlgeschlagen.", "error");
+  } finally {
+    runNowBtn.disabled = false;
+    runNowBtn.focus();
   }
 });
 
