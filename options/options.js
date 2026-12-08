@@ -421,8 +421,8 @@ async function syncFormDataUi() {
 
   formDataHint.textContent =
     draft.mode === "days"
-      ? "Spalte A: Bei 'Älter als' werden nur Historie und Download-Einträge nach Alter gelöscht. Cookies, Cache und Formulardaten lassen sich in Firefox nicht gezielt nach ihrem Alter löschen. Die drei Optionen gelten daher nur bei 'Gesamte Historie'. Spalte B bleibt unabhängig."
-      : "Spalte A: Bei 'Gesamte Historie' werden ausgewählte Cookies, Cache und Formulardaten vollständig gelöscht. Spalte B: nur für passende Domains bei Besuch.";
+      ? "Spalte A: Bei 'Älter als' werden nur Historie und Download-Einträge nach Alter gelöscht. Cookies, Cache und Formulardaten lassen sich in Firefox nicht gezielt nach ihrem Alter löschen. Die drei Optionen gelten daher nur bei 'Gesamte Historie'. Spalte B löscht nur Cookies für die passende Domain."
+      : "Spalte A: Bei 'Gesamte Historie' werden ausgewählte Cookies, Cache und Formulardaten vollständig gelöscht. Spalte B: nur Cookies für passende Domains bei Besuch.";
 }
 
 async function saveVisitCleanupSettings() {
