@@ -269,3 +269,26 @@ test("domain rules never match a hostname prefix or URL credentials", () => {
   assert.equal(e.eval("matchesRule")("https://example.com/path/a", "example.com/path*"), true);
   assert.equal(e.eval("matchesRule")("http://[::1]:8080/a", "[::1]*"), true);
 });
+
+test("domain removal never requests unscoped cache or form data", async () => {
+  const e = makeEnvironment({visitCleanup:{formData:true,cache:true,cookies:true}});
+  e.browser.permissions.contains = async () => true;
+  const settings = await e.eval("getSettings()");
+  assert.equal(settings.visitCleanup.formData, false);
+  assert.equal(settings.visitCleanup.cache, false);
+  assert.equal(settings.visitCleanup.cookies, true);
+  await e.eval('clearDomainBrowsingData("example.test", {formData:true,cache:true,cookies:true})');
+  assert.equal(e.calls.browsingClears.length, 1);
+  assert.deepEqual(Object.keys(e.calls.browsingClears[0].types), ["cookies"]);
+  assert.deepEqual(Array.from(e.calls.browsingClears[0].opts.hostnames), ["example.test","www.example.test"]);
+  await e.eval('clearDomainBrowsingData("example.test", {formData:true,cache:true})');
+  assert.equal(e.calls.browsingClears.length, 1);
+  await e.eval('removeBrowsingDataForHostnames([], {cookies:true})');
+  assert.equal(e.calls.browsingClears.length, 1, "empty hostname set must never erase all cookies");
+  await e.eval('saveSettings({visitCleanup:{formData:true,cache:true,cookies:true}})');
+  assert.equal(e.data.visitCleanup.formData, false);
+  assert.equal(e.data.visitCleanup.cache, false);
+  await e.eval('removeGlobalBrowsingDataSince(0, {formData:true,cache:true,cookies:true})');
+  assert.equal(e.calls.browsingClears.length, 2);
+  assert.deepEqual(Object.keys(e.calls.browsingClears[1].types).sort(), ["cache","cookies","formData"]);
+});
