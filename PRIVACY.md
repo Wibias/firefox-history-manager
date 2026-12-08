@@ -17,6 +17,10 @@ The optional filter-list updater downloads domain lists from `nsfw.oisd.nl`, `ns
 
 Users can change rules, disable automatic cleanup or list updates and revoke optional permissions in Firefox. Uninstalling the extension can remove its local storage. Previously deleted history and browsing data cannot be recovered by the extension.
 
+## Private browsing
+
+The release candidate explicitly declares `incognito: not_allowed` in its manifest. Private-window execution is disabled because isolation of shared extension storage has not been verified. This is a release scope limitation, not a claim that the extension supports private browsing safely.
+
 ## Release verification still required
 
 Confirm the actual packaged network traffic, absence of developer-operated collection/telemetry, private-window handling and the accuracy of the manifest data declaration. Review the list update permission prompt and network-denied path in Firefox before public distribution.
