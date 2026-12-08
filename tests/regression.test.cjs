@@ -1,0 +1,257 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const crypto = require("node:crypto");
+
+const root = path.resolve(__dirname, "..");
+const scripts = [
+  "lib/patterns.js", "lib/storage.js", "lib/browsing-data-ops.js",
+  "lib/history-ops.js", "lib/nsfw-filter.js"
+];
+function makeEnvironment(initialData = {}, historyEntries = []) {
+  const data = structuredClone(initialData);
+  const visits = [...historyEntries];
+  const event = () => {
+    const callbacks = [];
+    return {
+      callbacks,
+      addListener(fn) { callbacks.push(fn); },
+      removeListener(fn) { const at = callbacks.indexOf(fn); if (at !== -1) callbacks.splice(at, 1); },
+      async emit(...args) { for (const fn of callbacks) await fn(...args); }
+    };
+  };
+  const onChanged = event();
+  const calls = { getKeys: [], storageWrites: [], cacheReads: 0, contextRebuilds: 0, alarmsCleared: 0, browsingClears: [] };
+  const storage = {
+    async get(key) {
+      calls.getKeys.push(key);
+      if (key === null || key === undefined) return structuredClone(data);
+      const keys = typeof key === "string" ? [key] : Array.isArray(key) ? key : Object.keys(key);
+      if (keys.some(k => k.startsWith("nsfwDomainList_v") || /^nsfwDomainList_\d/.test(k))) calls.cacheReads++;
+      return Object.fromEntries(keys.filter(k => k in data).map(k => [k, structuredClone(data[k])]));
+    },
+    async set(obj) {
+      const changed = {};
+      for (const [key, val] of Object.entries(obj)) {
+        changed[key] = { oldValue: data[key], newValue: val };
+        data[key] = structuredClone(val);
+      }
+      calls.storageWrites.push(Object.keys(obj));
+      // Asynchronous event delivery, like Firefox.
+      queueMicrotask(() => { void onChanged.emit(changed, "local"); });
+    },
+    async remove(keys) {
+      const changed = {};
+      for (const key of (Array.isArray(keys) ? keys : [keys])) {
+        if (key in data) { changed[key] = { oldValue: data[key] }; delete data[key]; }
+      }
+      if (Object.keys(changed).length) queueMicrotask(() => { void onChanged.emit(changed, "local"); });
+    },
+    onChanged
+  };
+  const browser = {
+    storage: { local: storage, onChanged },
+    permissions: { contains: async () => false, request: async () => false },
+    runtime: { getURL: (url) => `moz-extension://test/${url}`, onInstalled: event(), onStartup: event(), onMessage: event(), openOptionsPage() {} },
+    history: {
+      onVisited: event(),
+      async search({ startTime = Date.now() - 86400000, endTime = Infinity, maxResults = 100 }) {
+        return visits.filter(v => v.lastVisitTime >= startTime && v.lastVisitTime < endTime)
+          .sort((a, b) => b.lastVisitTime - a.lastVisitTime || a.url.localeCompare(b.url))
+          .slice(0, maxResults).map(x => ({ ...x }));
+      },
+      async deleteUrl({ url }) { const index = visits.findIndex(x => x.url === url); if (index !== -1) visits.splice(index, 1); },
+      async deleteAll() { visits.splice(0); },
+      async deleteRange({ endTime }) { for (let i = visits.length - 1; i >= 0; --i) if (visits[i].lastVisitTime < endTime) visits.splice(i, 1); }
+    },
+    alarms: { onAlarm: event(), async clear() { calls.alarmsCleared++; }, async create() {} },
+    idle: { onStateChanged: event(), setDetectionInterval() {} },
+    action: { enable: async () => {}, setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} },
+    contextMenus: { onClicked: event(), async removeAll() { calls.contextRebuilds++; }, create() {} },
+    tabs: { onUpdated: event(), onActivated: event(), get: async () => ({ url: "https://normal.test" }) },
+    browsingData: { remove: async (opts, types) => calls.browsingClears.push({ opts, types }) },
+    downloads: { erase: async () => {} }
+  };
+  const context = vm.createContext({
+    browser, console, crypto, Date, Math, Set, Map, AbortController, DOMException,
+    setTimeout, clearTimeout, URL, structuredClone, fetch: async () => { throw Error("network disabled in tests"); }
+  });
+  for (const file of scripts) vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+  return {
+    browser, data, visits, calls, context,
+    eval(expression) { return vm.runInContext(expression, context); },
+    startBackground() {
+      vm.runInContext(fs.readFileSync(path.join(root, "background.js"), "utf8"), context, { filename: "background.js" });
+      return vm.runInContext("settingsRefreshQueue", context);
+    },
+    async drain() { for (let i=0;i<5;i++) { await new Promise(resolve => setImmediate(resolve)); await vm.runInContext("settingsRefreshQueue", context); } }
+  };
+}
+
+test("normal settings/stats never load large domain chunks", async () => {
+  const chunks = Array.from({length: 50000}, (_,i) => `adult-${i}.example`).join("\n");
+  const e = makeEnvironment({
+    nsfwFilter: { enabled: true, useKeywords: true, listSize: "full" },
+    nsfwDomainListMeta: { count: 50000, chunks: 1 },
+    nsfwDomainList_0: chunks
+  });
+  assert.equal((await e.eval("getSettings()")).nsfwFilter.listSize, "full");
+  assert.equal(e.calls.cacheReads, 0);
+  await e.startBackground();
+  await e.drain();
+  assert.equal(e.eval("nsfwDomainSet.size"), 50000);
+  const loads = e.calls.cacheReads;
+  await Promise.all(Array.from({length: 20}, () => e.eval("incrementStats({deletedOnVisit:1})")));
+  await e.drain();
+  assert.equal(e.data.stats.deletedOnVisit, 20);
+  assert.equal(e.calls.cacheReads, loads, "stats must not reload list");
+  assert.equal(e.calls.getKeys.filter(keys => keys === null).length, 0, "never get(null)");
+  assert.equal(e.calls.contextRebuilds, 1, "context menus only created once");
+});
+
+test("stats increments are atomic within background runtime", async () => {
+  const e = makeEnvironment();
+  await Promise.all(Array.from({length: 120}, () => e.eval("incrementStats({ deletedOnVisit: 1, deletedNsfw: 1 })")));
+  assert.equal(e.data.stats.deletedOnVisit, 120);
+  assert.equal(e.data.stats.deletedNsfw, 120);
+});
+
+test("domain delete reaches oldest entries beyond 1000 newest", async () => {
+  const history = Array.from({length:1200}, (_, i) => ({url:`https://normal-${i}.test`,lastVisitTime:100000+i}));
+  history.push({url:"https://sub.target.test/old", lastVisitTime:1});
+  const e = makeEnvironment({}, history);
+  const result = await e.eval('deleteDomainHistory("target.test", {includeSubdomains:true})');
+  assert.equal(result.deleted, 1);
+  assert.equal(e.visits.some(v => v.url.includes("target.test")), false);
+  assert.equal(e.visits.length, 1200);
+});
+
+test("NSFW purge reaches oldest entries beyond first 500", async () => {
+  const history = Array.from({length:1400}, (_,i)=>({url:`https://safe-${i}.test`,lastVisitTime:10000+i}));
+  history.push({url:"https://porn.example/old", lastVisitTime:5});
+  const e = makeEnvironment({nsfwFilter:{enabled:true,useKeywords:true}},history);
+  const settings = await e.eval("getSettings()");
+  const result = await e.eval("purgeNsfwFromHistory")(settings);
+  assert.equal(result.deleted,1);
+  assert.equal(e.visits.some(v=>v.url.includes("porn.example")),false);
+});
+
+test("hundreds of equal-time history entries are not lost at page boundary", async () => {
+  const tied = Array.from({length:1300},(_,i)=>({url:`https://target.test/${i}`,lastVisitTime:5000}));
+  const other = Array.from({length:1300},(_,i)=>({url:`https://other.test/${i}`,lastVisitTime:6000+i}));
+  const e = makeEnvironment({}, [...tied,...other]);
+  const result = await e.eval('deleteDomainHistory("target.test")');
+  assert.equal(result.deleted,1300);
+  assert.equal(e.visits.length,1300);
+});
+
+test("full list updates commit new generation and remove old chunks", async () => {
+  const e = makeEnvironment({ nsfwDomainListMeta: {count:1,chunks:1},nsfwDomainList_0:"old.example" });
+  await e.eval("loadNsfwDomainCache()");
+  assert.equal(e.eval("nsfwDomainSet.has('old.example')"),true);
+  const domains = new Set(Array.from({length:82001},(_,i)=>`adult${i}.example`));
+  const count = await e.eval("saveNsfwDomainCache")(domains,"full");
+  assert.equal(count,82001);
+  assert.equal(e.data.nsfwDomainListMeta.chunks,3);
+  assert.equal(e.data.nsfwDomainListMeta.listSize,"full");
+  assert.equal("nsfwDomainList_0" in e.data,false);
+  assert.equal(e.eval("nsfwDomainSet.size"),82001);
+  e.eval("unloadNsfwDomainCache()");
+  const fromDisk = await e.eval("loadNsfwDomainCache()");
+  assert.equal(fromDisk,82001);
+  assert.equal(e.eval("nsfwDomainSet.has('adult82000.example')"),true);
+});
+
+test("old-only cleanup never deletes newer browsingData", async () => {
+  const e = makeEnvironment();
+  e.browser.permissions.contains = async () => true;
+  const settings = await e.eval("getSettings()");
+  settings.globalCleanup = {enabled:true, mode:"days",days:30,deleteCookies:true,deleteCache:true,deleteFormData:true};
+  const result = await e.eval("runGlobalCleanup")(settings);
+  assert.equal(result.browsingDataSkipped,true);
+  assert.equal(e.calls.browsingClears.length,0);
+  settings.globalCleanup.mode="all";
+  const all = await e.eval("runGlobalCleanup")(settings);
+  assert.equal(all.browsingDataSkipped,false);
+  assert.equal(e.calls.browsingClears.length,1);
+  assert.equal(e.calls.browsingClears[0].opts.since,0);
+});
+
+test("disabling NSFW frees domain set and re-enabling loads it", async () => {
+  const e = makeEnvironment({
+    nsfwFilter: {enabled:true,listSize:"full"},
+    nsfwDomainListMeta: { count:2,chunks:1 },
+    nsfwDomainList_0: "adult1.example\nadult2.example"
+  });
+  await e.startBackground();
+  await e.drain();
+  assert.equal(e.eval("nsfwDomainSet.size"),2);
+  await e.browser.storage.local.set({nsfwFilter:{enabled:false,listSize:"full"}});
+  await e.drain();
+  assert.equal(e.eval("nsfwDomainSet.size"),0);
+  await e.browser.storage.local.set({nsfwFilter:{enabled:true,listSize:"full"}});
+  await e.drain();
+  assert.equal(e.eval("nsfwDomainSet.size"),2);
+});
+
+test("update to a full list does not reload just-written chunks", async () => {
+  const e = makeEnvironment({
+    nsfwFilter: { enabled: true, listSize: "full" },
+    nsfwDomainListMeta: {chunks:1,count:1,listSize:"full"},
+    nsfwDomainList_0: "old.example"
+  });
+  await e.startBackground();
+  await e.drain();
+  const readsBefore = e.calls.cacheReads;
+  const domains = new Set(Array.from({length:40001},(_,i) => `adult${i}.example`));
+  await e.eval("saveNsfwDomainCache")(domains,"full");
+  await e.drain();
+  assert.equal(e.eval("nsfwDomainSet.size"),40001);
+  assert.equal(e.calls.cacheReads,readsBefore,"must reuse downloaded Set, not reload after meta write");
+  assert.equal(e.calls.getKeys.filter(k => k === null).length,0);
+});
+
+test("explicit change from full to small attempts replacement", async () => {
+  const e = makeEnvironment({
+    nsfwFilter:{enabled:true,listSize:"full"},
+    nsfwDomainListMeta:{chunks:1,count:1,listSize:"full"},
+    nsfwDomainList_0:"old.example"
+  });
+  await e.startBackground();
+  await e.drain();
+  assert.equal(e.eval("loadedNsfwListSize"),"full");
+  // No network is available in this simulated environment. The old list must
+  // remain available rather than becoming partially overwritten.
+  await e.browser.storage.local.set({nsfwFilter:{enabled:true,listSize:"small"}});
+  await e.drain();
+  assert.equal(e.eval("nsfwDomainSet.has('old.example')"),true);
+  assert.equal(e.data.nsfwDomainListMeta.listSize,"full");
+});
+
+test("concurrent rule, import and override operations do not lose updates", async () => {
+  const e = makeEnvironment();
+  await Promise.all(Array.from({length: 40}, (_,i)=>e.eval(`addAutoDeleteRule("site${i}.test*", "site${i}")`)));
+  assert.equal(e.data.autoDeleteRules.length,40);
+  const id=e.data.autoDeleteRules[0].id;
+  await Promise.all([e.eval("removeAutoDeleteRule")(id),e.eval('importRules({rules:[{pattern:"imported.test*"},{pattern:42}],visitBrowsingOverrides:[{pattern:"imported.test*",keepCookies:true}]})'),e.eval('addAutoDeleteRule("other.test*","Other")'),e.eval('upsertVisitBrowsingOverride("other.test*","Other",{keepCache:true})')]);
+  assert.equal(e.data.autoDeleteRules.length,41);
+  assert.equal(e.data.autoDeleteRules.some(r=>r.id===id),false);
+  assert.equal(e.data.visitBrowsingOverrides.length,2);
+});
+test("parallel custom domains and stats are retained", async () => {
+  const e=makeEnvironment();
+  await Promise.all(Array.from({length:20},(_,i)=>e.eval(`addCustomNsfwDomain("custom${i}.test")`)));
+  await Promise.all([e.eval('incrementStats({deletedGlobal:1})'),e.eval('saveSettings({stats:{lastGlobalRun:123}})'),e.eval('saveSettings({nsfwFilter:{listEntryCount:321}})')]);
+  assert.equal(e.data.nsfwFilter.customDomains.length,20);
+  assert.equal(e.data.nsfwFilter.listEntryCount,321);
+  assert.equal(e.data.stats.deletedGlobal,1);
+  assert.equal(e.data.stats.lastGlobalRun,123);
+});
+test("oversized filter download is rejected before reading or storing", async () => {
+  const e=makeEnvironment();
+  await assert.rejects(e.eval('readBoundedListResponse({headers:{get:()=>String(65*1024*1024)},body:{getReader(){throw Error("should not read");}}})'), /Filterliste zu groß/);
+  assert.equal(e.calls.storageWrites.length,0);
+});

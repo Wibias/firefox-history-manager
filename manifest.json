@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "History Manager",
+  "version": "1.8.9",
+  "description": "Historie automatisch bereinigen und pro Seite sofort löschen.",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "History Manager",
+    "default_icon": "icons/icon.svg"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": [
+      "lib/patterns.js",
+      "lib/storage.js",
+      "lib/browsing-data-ops.js",
+      "lib/history-ops.js",
+      "lib/nsfw-filter.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "history",
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "idle",
+    "tabs",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://nsfw.oisd.nl/*",
+    "https://nsfw-small.oisd.nl/*",
+    "https://raw.githubusercontent.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://nsfw.oisd.nl/*",
+    "https://nsfw-small.oisd.nl/*",
+    "https://raw.githubusercontent.com/*"
+  ],
+  "optional_permissions": [
+    "notifications",
+    "downloads",
+    "browsingData"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "history-manager@combined.local",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

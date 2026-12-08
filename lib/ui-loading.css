@@ -1,0 +1,74 @@
+@keyframes hm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: hm-spin 0.8s linear infinite;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+
+button.is-loading,
+.file-button.is-loading {
+  opacity: 0.92;
+  cursor: wait;
+  background: #8e44ad;
+  filter: none;
+}
+
+button.is-loading:hover,
+.file-button.is-loading:hover {
+  filter: none;
+}
+
+.cleaning-status {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(142, 68, 173, 0.15);
+  border: 1px solid rgba(142, 68, 173, 0.4);
+  color: #d7bde2;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cleaning-status .spinner {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.cleaning-status.done {
+  background: rgba(30, 132, 73, 0.15);
+  border-color: rgba(30, 132, 73, 0.4);
+  color: #abebc6;
+}
+
+.cleaning-status.error {
+  background: rgba(192, 57, 43, 0.15);
+  border-color: rgba(192, 57, 43, 0.4);
+  color: #f5b7b1;
+}
+
+#status.is-cleaning {
+  color: #d7bde2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#status.is-cleaning .spinner {
+  width: 12px;
+  height: 12px;
+}

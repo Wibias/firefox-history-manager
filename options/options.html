@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>History Manager – Einstellungen</title>
+    <link rel="stylesheet" href="options.css" />
+    <link rel="stylesheet" href="../lib/ui-loading.css" />
+    <script defer src="../lib/ui-loading.js"></script>
+    <script defer src="options.js"></script>
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <h1>History Manager</h1>
+        <p>Automatische Bereinigung + Auto-Löschen pro Seite</p>
+      </div>
+      <div class="stats">
+        <div><span id="stat-on-visit">0</span><small>Bei Besuch gelöscht</small></div>
+        <div><span id="stat-nsfw">0</span><small>Davon NSFW</small></div>
+        <div><span id="stat-global">0</span><small>Global bereinigt</small></div>
+        <div><span id="stat-last-run">–</span><small>Letzte Bereinigung</small></div>
+      </div>
+    </header>
+
+    <main class="settings-layout">
+      <!-- Zeile 1: Matrix über volle Breite -->
+      <section class="card overview span-full">
+        <h2>Bereinigungs-Matrix</h2>
+        <div class="matrix-grid" role="grid" aria-label="Bereinigungs-Matrix">
+          <div class="matrix-head" role="row">
+            <span class="matrix-corner" role="columnheader"></span>
+            <span class="matrix-col-head col-a" role="columnheader">A · Global</span>
+            <span class="matrix-col-head col-b" role="columnheader">B · Bei Besuch (löschen)</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span class="matrix-row-head" role="rowheader">Historie</span>
+            <span class="matrix-cell col-a matrix-note">mit Global</span>
+            <span class="matrix-cell col-b matrix-note">mit Regeln</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span class="matrix-row-head" role="rowheader">Suchvorschläge</span>
+            <span class="matrix-cell col-a"><label class="matrix-check"><input id="global-form-data" type="checkbox" /><span>an</span></label></span>
+            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-form-data" type="checkbox" /><span>löschen</span></label></span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span class="matrix-row-head" role="rowheader">Cookies</span>
+            <span class="matrix-cell col-a"><label class="matrix-check"><input id="global-cookies" type="checkbox" /><span>an</span></label></span>
+            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-cookies" type="checkbox" /><span>löschen</span></label></span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span class="matrix-row-head" role="rowheader">Cache</span>
+            <span class="matrix-cell col-a"><label class="matrix-check"><input id="global-cache" type="checkbox" /><span>an</span></label></span>
+            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-cache" type="checkbox" /><span>löschen</span></label></span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span class="matrix-row-head" role="rowheader">Downloads</span>
+            <span class="matrix-cell col-a"><label class="matrix-check"><input id="global-downloads" type="checkbox" /><span>an</span></label></span>
+            <span class="matrix-cell col-b matrix-note">—</span>
+          </div>
+        </div>
+        <p id="matrix-hint" class="hint compact-hint">
+          Cookies löschen = meist abgemeldet. Wichtig: Cookies, Cache und Formulardaten werden global nur im Modus „Gesamte Historie“ gelöscht, nicht im Modus „Älter als“. Pro-Domain-Ausnahmen stehen unten.
+        </p>
+        <p id="form-data-hint" class="hint compact-hint"></p>
+      </section>
+
+      <!-- Zeile 2: A | B nebeneinander -->
+      <section class="card card-global panel-a">
+        <div class="card-header">
+          <span class="badge badge-global">A</span>
+          <h2>Global</h2>
+        </div>
+
+        <label class="checkbox">
+          <input id="global-enabled" type="checkbox" />
+          <span>Auto-Bereinigung aktivieren</span>
+        </label>
+
+        <fieldset id="global-options" class="compact-fieldset">
+          <label class="radio">
+            <input type="radio" name="global-mode" value="days" checked />
+            <span>Älter als</span>
+            <input id="global-days" type="number" min="1" max="3650" value="30" />
+            <span>Tage</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="global-mode" value="all" />
+            <span>Gesamte Historie</span>
+          </label>
+
+          <div class="field-group">
+            <label for="global-trigger">Auslöser</label>
+            <select id="global-trigger">
+              <option value="manual">Manuell</option>
+              <option value="timer">Timer</option>
+              <option value="startup">Browserstart</option>
+              <option value="idle">Inaktivität</option>
+            </select>
+          </div>
+
+          <div class="field-group hidden" id="manual-group">
+            <p class="hint compact-hint">Per Button im Popup — nichts automatisch.</p>
+          </div>
+
+          <div class="field-group" id="timer-group">
+            <label for="global-timer" id="global-timer-label">Intervall (Min.)</label>
+            <input id="global-timer" type="number" min="1" max="10080" value="60" />
+            <p id="timer-hint" class="hint compact-hint hidden">Mindestabstand bei Idle/Start.</p>
+          </div>
+
+          <div class="field-group hidden" id="idle-group">
+            <label for="global-idle">Inaktivität (Sek.)</label>
+            <input id="global-idle" type="number" min="15" max="3600" value="300" />
+          </div>
+
+          <label class="checkbox">
+            <input id="notifications" type="checkbox" />
+            <span>Benachrichtigung</span>
+          </label>
+        </fieldset>
+
+        <p id="global-pending" class="callout callout-pending hidden compact-callout" role="status">
+          Ungespeichert — noch nicht aktiv.
+        </p>
+
+        <div class="actions row apply-actions">
+          <button id="apply-global" type="button" disabled>Übernehmen</button>
+          <button id="discard-global" type="button" class="secondary" disabled>Verwerfen</button>
+        </div>
+
+        <button id="run-now" type="button" class="full-width-btn">Jetzt manuell bereinigen</button>
+        <p id="run-now-status" class="cleaning-status hidden" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card card-visit panel-b">
+        <div class="card-header">
+          <span class="badge badge-visit">B</span>
+          <h2>Bei Besuch</h2>
+        </div>
+
+        <div class="mode-switch">
+          <label class="radio-card">
+            <input type="radio" name="auto-delete-mode" value="blacklist" checked />
+            <span><strong>Blacklist</strong><small>Nur gelistete Seiten</small></span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="auto-delete-mode" value="whitelist" />
+            <span><strong>Whitelist</strong><small>Alles außer Liste</small></span>
+          </label>
+        </div>
+        <p id="mode-hint" class="hint compact-hint"></p>
+
+        <form id="add-rule-form" class="add-rule add-rule-compact">
+          <input id="rule-pattern" type="text" placeholder="Domain, z. B. site.com*" required />
+          <input id="rule-label" type="text" placeholder="Anzeigename (optional)" />
+          <button id="add-rule-submit" type="submit">+</button>
+        </form>
+
+        <div class="rules-toolbar">
+          <input
+            id="rules-filter"
+            type="search"
+            placeholder="Regeln durchsuchen…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span id="rules-count" class="rules-count">0 Regeln</span>
+        </div>
+
+        <div class="rules-scroll">
+          <table id="rules-table">
+            <thead>
+              <tr>
+                <th>✓</th>
+                <th>Regel</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rules-body"></tbody>
+          </table>
+          <p id="no-rules-table" class="hint hidden">Keine Regeln.</p>
+          <p id="no-rules-filter" class="hint hidden">Keine Treffer für die Suche.</p>
+        </div>
+
+        <div class="actions row compact-actions">
+          <button id="export-rules" type="button" class="secondary">Export</button>
+          <label class="file-button secondary">Import<input id="import-rules" type="file" accept="application/json" hidden /></label>
+        </div>
+
+        <details class="visit-overrides-details exception-panel" open>
+          <summary>Ausnahmen pro Domain</summary>
+          <p id="overrides-hint" class="hint compact-hint exception-hint">
+            Matrix Spalte B: Häkchen = standardmäßig löschen. Hier: Häkchen = Ausnahme (für diese Domain nicht löschen). Historie wird trotzdem gelöscht.
+          </p>
+
+          <form id="add-override-form" class="add-override-form">
+            <input
+              id="override-domain"
+              type="text"
+              placeholder="Domain, z. B. github.com"
+              autocomplete="off"
+              required
+            />
+            <div class="override-keep-inputs">
+              <label class="override-keep-input exception-check hidden" id="override-add-form-data-wrap">
+                <input id="override-add-form-data" type="checkbox" />
+                <span>Suchvorschläge nicht löschen</span>
+              </label>
+              <label class="override-keep-input exception-check hidden" id="override-add-cookies-wrap">
+                <input id="override-add-cookies" type="checkbox" />
+                <span>Cookies nicht löschen</span>
+              </label>
+              <label class="override-keep-input exception-check hidden" id="override-add-cache-wrap">
+                <input id="override-add-cache" type="checkbox" />
+                <span>Cache nicht löschen</span>
+              </label>
+            </div>
+            <button id="add-override-submit" type="submit">Ausnahme hinzufügen</button>
+          </form>
+
+          <div class="rules-scroll overrides-scroll">
+            <table id="overrides-table">
+              <thead>
+                <tr>
+                  <th rowspan="2">Domain</th>
+                  <th colspan="3" class="exception-col-head">Ausnahme — nicht löschen bei Besuch</th>
+                  <th rowspan="2"></th>
+                </tr>
+                <tr>
+                  <th class="col-keep">Suchvorschl.</th>
+                  <th class="col-keep">Cookies</th>
+                  <th class="col-keep">Cache</th>
+                </tr>
+              </thead>
+              <tbody id="overrides-body"></tbody>
+            </table>
+            <p id="no-overrides-table" class="hint hidden">Noch keine Ausnahmen — Domain eintragen und „nicht löschen“ ankreuzen.</p>
+          </div>
+        </details>
+
+        <details class="nsfw-details" open>
+          <summary>NSFW-Filter</summary>
+          <label class="checkbox">
+            <input id="nsfw-enabled" type="checkbox" />
+            <span>NSFW bei Besuch bereinigen</span>
+          </label>
+          <fieldset id="nsfw-options" class="compact-fieldset">
+            <label class="checkbox"><input id="nsfw-keywords" type="checkbox" /><span>Schlüsselwörter</span></label>
+            <label class="checkbox"><input id="nsfw-auto-update" type="checkbox" /><span>Wöchentlich aktualisieren</span></label>
+            <div class="field-group">
+              <label for="nsfw-list-size">Liste</label>
+              <select id="nsfw-list-size">
+                <option value="small">Standard (~16k)</option>
+                <option value="full">Vollständig (~324k)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="nsfw-custom">Eigene Domains</label>
+              <textarea id="nsfw-custom" rows="2" placeholder="domain.com"></textarea>
+            </div>
+            <p id="nsfw-list-status" class="hint compact-hint">Liste: —</p>
+            <div class="actions row compact-actions">
+              <button id="nsfw-update-list" type="button" class="secondary">Liste laden</button>
+              <button id="nsfw-save" type="button">Speichern</button>
+            </div>
+            <p id="nsfw-save-status" class="cleaning-status hidden" role="status" aria-live="polite"></p>
+            <button id="nsfw-purge" type="button" class="secondary full-width-btn">NSFW-Historie bereinigen</button>
+            <p id="nsfw-purge-status" class="cleaning-status hidden" role="status" aria-live="polite"></p>
+          </fieldset>
+        </details>
+      </section>
+
+      <!-- Zeile 3: Anzeige -->
+      <section class="card span-full panel-footer">
+        <label class="checkbox inline-checkbox">
+          <input id="show-badge" type="checkbox" />
+          <span>Besuchsanzahl im Extension-Icon anzeigen</span>
+        </label>
+      </section>
+    </main>
+  </body>
+</html>

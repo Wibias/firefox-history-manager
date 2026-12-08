@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="../lib/ui-loading.css" />
+    <script defer src="../lib/patterns.js"></script>
+    <script defer src="../lib/ui-loading.js"></script>
+    <script defer src="popup.js"></script>
+  </head>
+  <body>
+    <header class="popup-header">
+      <div class="header-row">
+        <h1>History Manager</h1>
+        <span id="mode-badge" class="mode-badge">–</span>
+      </div>
+      <p id="hostname" class="hostname">–</p>
+    </header>
+
+    <section class="panel panel-rules" id="rules-panel">
+      <h2>Regel für diese Seite</h2>
+      <p id="rules-intro" class="hint">–</p>
+      <div class="btn-group">
+        <button id="rule-domain" type="button" class="btn-rule">
+          <span class="btn-label">Nur Domain</span>
+          <span id="rule-domain-preview" class="btn-pattern"></span>
+        </button>
+        <button id="rule-subdomains" type="button" class="btn-rule">
+          <span class="btn-label">Domain + Subdomains</span>
+          <span id="rule-subdomains-preview" class="btn-pattern"></span>
+        </button>
+        <button id="rule-path" type="button" class="btn-rule">
+          <span class="btn-label">Nur dieser Pfad</span>
+          <span id="rule-path-preview" class="btn-pattern"></span>
+        </button>
+      </div>
+      <button id="rule-nsfw" type="button" class="btn-ghost">Als NSFW-Domain merken</button>
+    </section>
+
+    <section class="panel panel-keep panel-exception hidden" id="visit-keep-panel">
+      <h2>Ausnahme für diese Domain</h2>
+      <p class="hint exception-hint">Spalte B in den Einstellungen: Häkchen = löschen. Hier: Häkchen = Ausnahme (nicht löschen) — gilt auch für Subdomains. Historie wird trotzdem gelöscht.</p>
+      <div class="keep-checks">
+        <label class="keep-check exception-check hidden" id="keep-form-data-wrap">
+          <input id="keep-form-data" type="checkbox" />
+          <span>Suchvorschläge nicht löschen</span>
+        </label>
+        <label class="keep-check exception-check hidden" id="keep-cookies-wrap">
+          <input id="keep-cookies" type="checkbox" />
+          <span>Cookies nicht löschen</span>
+        </label>
+        <label class="keep-check exception-check hidden" id="keep-cache-wrap">
+          <input id="keep-cache" type="checkbox" />
+          <span>Cache nicht löschen</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Aktionen</h2>
+      <div class="btn-group">
+        <button id="delete-now" type="button">Historie dieser Seite löschen</button>
+        <button id="run-global-cleanup" type="button" class="secondary">Globale Bereinigung starten</button>
+      </div>
+      <p id="delete-now-status" class="cleaning-status hidden" role="status" aria-live="polite"></p>
+      <p id="global-cleanup-status" class="cleaning-status hidden" role="status" aria-live="polite"></p>
+      <p id="global-cleanup-hint" class="hint footer-hint"></p>
+    </section>
+
+    <section class="panel panel-status">
+      <h2>Status</h2>
+      <p id="page-status" class="status-line">–</p>
+      <ul id="matching-rules" class="rule-list"></ul>
+      <p id="no-rules" class="hint hidden">Keine passende Regel.</p>
+    </section>
+
+    <footer class="popup-footer">
+      <a id="open-options" href="#">Einstellungen</a>
+      <span id="status" class="footer-status"></span>
+    </footer>
+  </body>
+</html>

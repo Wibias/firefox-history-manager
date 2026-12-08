@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="History Manager">
+  <rect width="96" height="96" rx="20" fill="#1b1a22"/>
+  <circle cx="48" cy="48" r="28" fill="#c0392b"/>
+  <path fill="#fff" d="M48 24a24 24 0 1 0 0 48 24 24 0 0 0 0-48zm0 8a16 16 0 1 1 0 32 16 16 0 0 1 0-32z" opacity=".35"/>
+  <path fill="#fff" d="M48 30v20l12 7-3 5-15-9V30z"/>
+  <path fill="#fff" d="M62 58 74 70M74 58 62 70" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</svg>
