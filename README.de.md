@@ -7,6 +7,7 @@ Firefox-Erweiterung zum automatischen Bereinigen der Browser-Historie und zum so
 ## Funktionen
 
 - Automatische Bereinigung nach konfigurierbarem Zeitraum.
+- Vor manueller globaler Bereinigung zeigt eine Vorschau Zeitraum, Datenarten und Beispiel-Domains.
 - Sofortiges Löschen der aktuellen Seite über das Popup.
 - Regeln, Ausnahmen und Whitelist für Domain-Bereinigung.
 - Optionaler NSFW-Filter auf Basis einer OISD-Domainliste.
@@ -22,8 +23,6 @@ Die Erweiterung nutzt die Add-on-ID `history-manager@combined.local`.
 
 - Zum Testen: `about:debugging#/runtime/this-firefox` öffnen, **Temporäres Add-on laden** und die `manifest.json` aus diesem Ordner auswählen.
 - Für eine dauerhafte Installation muss das XPI signiert werden. Eine normale Firefox-Releaseversion installiert unsignierte XPIs nicht dauerhaft.
-
-Hinweise zu den Änderungen der optimierten Version stehen in [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md).
 
 ## Reproduzierbarer XPI-Build
 

@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="History Manager">
-  <rect width="96" height="96" rx="20" fill="#1b1a22"/>
-  <circle cx="48" cy="48" r="28" fill="#c0392b"/>
-  <path fill="#fff" d="M48 24a24 24 0 1 0 0 48 24 24 0 0 0 0-48zm0 8a16 16 0 1 1 0 32 16 16 0 0 1 0-32z" opacity=".35"/>
-  <path fill="#fff" d="M48 30v20l12 7-3 5-15-9V30z"/>
-  <path fill="#fff" d="M62 58 74 70M74 58 62 70" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>History Manager</title>
+  <defs>
+    <linearGradient id="face" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#237461"/>
+      <stop offset=".78" stop-color="#174F43"/>
+      <stop offset="1" stop-color="#0A312A"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="6" width="86" height="86" rx="22" fill="#0A312A"/>
+  <rect x="5" y="4" width="86" height="86" rx="22" fill="url(#face)"/>
+  <rect x="6" y="5" width="84" height="84" rx="21" fill="none" stroke="#93CBBB" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M27 37a23.5 23.5 0 1 1-1 20" fill="none" stroke="#F2FFF8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M23 23v17h17" fill="none" stroke="#F2FFF8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 35.5v13l8 6" fill="none" stroke="#BDF2C5" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
