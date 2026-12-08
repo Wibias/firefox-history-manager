@@ -292,3 +292,30 @@ test("domain removal never requests unscoped cache or form data", async () => {
   assert.equal(e.calls.browsingClears.length, 2);
   assert.deepEqual(Object.keys(e.calls.browsingClears[1].types).sort(), ["cache","cookies","formData"]);
 });
+
+test("OISD source permission checks allow the granted source without accessing ungranted hosts", async () => {
+  const e = makeEnvironment();
+  const checked = [];
+  e.browser.permissions.contains = async ({origins}) => {
+    checked.push(...origins);
+    return origins.length === 1 && origins[0] === "https://raw.githubusercontent.com/*";
+  };
+  assert.equal(await e.eval('hasNsfwNetworkPermission("small")'), true);
+  assert.equal(await e.eval('hasNsfwNetworkPermission("full")'), true);
+  assert.equal(await e.eval('hasNsfwSourcePermission("https://example.test/")'), false);
+  assert.ok(!checked.includes("https://example.test/*"));
+  e.eval('globalThis.fetched = []; fetchRemoteText = async url => { fetched.push(url); return "example.test\\n"; };');
+  const result = await e.eval('downloadOisdListText("small")');
+  assert.equal(result.fromNetwork, true);
+  assert.equal(result.source, "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild2_nsfw_small.txt");
+  assert.equal(e.eval("fetched.length"), 1);
+  assert.ok(result.domains.has("example.test"));
+});
+
+test("denied OISD network permissions fail closed for the full list", async () => {
+  const e = makeEnvironment();
+  e.eval('globalThis.networkCalls = 0; fetchRemoteText = async () => { networkCalls++; throw Error("unexpected network request"); };');
+  assert.equal(await e.eval('hasNsfwNetworkPermission("full")'), false);
+  await assert.rejects(e.eval('downloadOisdListText("full")'), /Netzwerk-Berechtigung/);
+  assert.equal(e.eval("networkCalls"), 0);
+});
