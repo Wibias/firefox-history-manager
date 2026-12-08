@@ -255,3 +255,17 @@ test("oversized filter download is rejected before reading or storing", async ()
   await assert.rejects(e.eval('readBoundedListResponse({headers:{get:()=>String(65*1024*1024)},body:{getReader(){throw Error("should not read");}}})'), /Filterliste zu groß/);
   assert.equal(e.calls.storageWrites.length,0);
 });
+
+test("domain rules never match a hostname prefix or URL credentials", () => {
+  const e = makeEnvironment();
+  for (const url of ["https://example.com/", "https://www.example.com/a", "https://example.com:8443/path"]) {
+    assert.equal(e.eval("matchesRule")(url, "example.com*"), true);
+  }
+  for (const url of ["https://example.com.evil.test/", "https://example.com@evil.test/", "https://sub.example.com/"]) {
+    assert.equal(e.eval("matchesRule")(url, "example.com*"), false);
+  }
+  assert.equal(e.eval("hostnameMatchesPattern")("example.com.evil.test", "example.com*"), false);
+  assert.equal(e.eval("matchesRule")("https://sub.example.com/a", "*example.com*"), true);
+  assert.equal(e.eval("matchesRule")("https://example.com/path/a", "example.com/path*"), true);
+  assert.equal(e.eval("matchesRule")("http://[::1]:8080/a", "[::1]*"), true);
+});
