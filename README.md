@@ -30,4 +30,9 @@ Get-ChildItem tests -File | Where-Object { $_.Extension -in ".mjs", ".cjs" } | F
 
 ## Rechte
 
-Die Erweiterung verarbeitet Historie, Regeln und Einstellungen lokal. Die optionale OISD-Aktualisierung ruft externe Domainlisten ab; dabei entstehen normale Netzwerk-Verbindungsdaten.\n\nFirefox unterstützt die hostnamebezogene Bereinigung für Cookies, nicht für Cache oder Formulardaten. Domain-Löschungen und automatische Besuchsregeln löschen diese beiden Datentypen daher nicht. Die explizite globale Bereinigung bleibt verfügbar.
+Firefox 128 oder neuer wird benötigt. Die OISD-Netzwerkberechtigungen werden erst bei Bedarf angefordert; die eingebaute kleine Liste und die Historienfunktionen bleiben ohne Netzwerkberechtigung verfügbar.
+
+
+Die Erweiterung verarbeitet Historie, Regeln und Einstellungen lokal. Die optionale OISD-Aktualisierung ruft externe Domainlisten ab; dabei entstehen normale Netzwerk-Verbindungsdaten.
+
+Firefox unterstützt die hostnamebezogene Bereinigung für Cookies, nicht für Cache oder Formulardaten. Domain-Löschungen und automatische Besuchsregeln löschen diese beiden Datentypen daher nicht. Die explizite globale Bereinigung bleibt verfügbar.
