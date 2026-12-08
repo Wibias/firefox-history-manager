@@ -874,11 +874,10 @@ nsfwSaveBtn.addEventListener("click", () => {
   void saveNsfwSettings();
 });
 
-const NSFW_FETCH_ORIGINS = [
-  "https://nsfw.oisd.nl/*",
-  "https://nsfw-small.oisd.nl/*",
-  "https://raw.githubusercontent.com/*"
-];
+function nsfwFetchOrigins(listSize) {
+  return [listSize === "full" ? "https://nsfw.oisd.nl/*" : "https://nsfw-small.oisd.nl/*",
+    "https://raw.githubusercontent.com/*"];
+}
 
 nsfwUpdateListBtn.addEventListener("click", async () => {
   const listSize = nsfwListSize.value === "full" ? "full" : "small";
@@ -893,7 +892,7 @@ nsfwUpdateListBtn.addEventListener("click", async () => {
   }
 
   try {
-    await browser.permissions.request({ origins: NSFW_FETCH_ORIGINS });
+    await browser.permissions.request({ origins: nsfwFetchOrigins(listSize) });
 
     const nsfwDraft = readNsfwForm();
 
