@@ -35,11 +35,6 @@
     "tabs",
     "contextMenus"
   ],
-  "host_permissions": [
-    "https://nsfw.oisd.nl/*",
-    "https://nsfw-small.oisd.nl/*",
-    "https://raw.githubusercontent.com/*"
-  ],
   "optional_host_permissions": [
     "https://nsfw.oisd.nl/*",
     "https://nsfw-small.oisd.nl/*",
@@ -53,7 +48,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "history-manager@combined.local",
-      "strict_min_version": "109.0",
+      "strict_min_version": "128.0",
       "data_collection_permissions": {
         "required": [
           "none"
