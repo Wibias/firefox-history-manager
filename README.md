@@ -20,6 +20,16 @@ Die Erweiterung nutzt die Add-on-ID `history-manager@combined.local`.
 
 Hinweise zu den Änderungen der optimierten Version stehen in [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md).
 
+## Reproduzierbarer XPI-Build
+
+Voraussetzung: Python 3.9 oder neuer, keine zusätzlichen Python-Pakete.
+
+```sh
+python scripts/build_xpi.py
+```
+
+Das Paket und seine SHA-256-Prüfsumme werden unter `dist/firefox-history-manager-<version>.xpi` und `dist/firefox-history-manager-<version>.xpi.sha256` erzeugt. Die Version stammt aus dem Manifest; vorhandene Dateien werden nicht überschrieben. `build-files.json` definiert explizit alle Paketdateien. Bei neuen Laufzeitdateien oder einer ausgewählten Projektlizenz muss die Liste aktualisiert werden. Der Build ist unsigniert und kein veröffentlichter Release. Identische Eingabedateien erzeugen identische ZIP-Bytes; die Firefox-Signierung ist ein separater Schritt.
+
 ## Tests
 
 Die Tests liegen unter `tests/`. Sie laufen als eigenständige Node-Skripte:
