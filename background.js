@@ -121,7 +121,7 @@ function onIdleStateChanged(state) {
   }
 }
 
-async function executeGlobalCleanup(force = false) {
+async function executeGlobalCleanup(force = false, confirmedScope = null) {
   const settings = await getSettings();
   if (!force && !settings.globalCleanup.enabled) return { skipped: true, reason: "disabled" };
 
@@ -129,7 +129,11 @@ async function executeGlobalCleanup(force = false) {
     return { skipped: true, reason: "cooldown" };
   }
 
-  const result = await runGlobalCleanup(settings, { force });
+  const scope = force ? await describeManualCleanup(settings.globalCleanup) : undefined;
+  if (force && !matchesManualCleanupScope(scope, confirmedScope)) {
+    throw new Error("Der Löschumfang hat sich geändert. Öffne die Vorschau erneut.");
+  }
+  const result = await runGlobalCleanup(settings, { force, scope });
   if (result.deletedBefore === 0 && settings.globalCleanup.mode !== "all") {
     return { skipped: true, reason: "nothing-to-delete", ...result };
   }
@@ -415,8 +419,10 @@ browser.runtime.onMessage.addListener((message) => {
       );
     case "removeVisitBrowsingOverride":
       return removeVisitBrowsingOverride(message.id).then(refreshSettings);
+    case "previewGlobalCleanup":
+      return getSettings().then(settings => previewManualCleanup(settings.globalCleanup));
     case "runGlobalCleanup":
-      return executeGlobalCleanup(true);
+      return executeGlobalCleanup(true, message.scope);
     case "getMatchingRules":
       return getSettings().then((settings) => {
         const decision = resolveAutoDelete(message.url, settings, {
