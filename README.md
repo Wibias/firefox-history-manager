@@ -1,52 +1,49 @@
 # History Manager
 
-Firefox-Erweiterung zum automatischen Bereinigen der Browser-Historie und zum sofortigen Löschen einzelner Seiten.
+A Firefox extension for configurable browsing-history cleanup and immediate deletion of individual sites.
 
-## Funktionen
+[Deutsch](README.de.md) | [Privacy](PRIVACY.md) | [Security](SECURITY.md) | [Changelog](CHANGELOG.md)
 
-- Automatische Bereinigung nach konfigurierbarem Zeitraum.
-- Sofortiges Löschen der aktuellen Seite über das Popup.
-- Regeln, Ausnahmen und Whitelist für Domain-Bereinigung.
-- Optionaler NSFW-Filter auf Basis einer OISD-Domainliste.
-- Statistik und Export/Import der Einstellungen.
+## Features
 
-## Private Fenster
+- Scheduled history cleanup with configurable retention periods.
+- Delete the current site's history from the toolbar popup.
+- Domain and URL rules, exceptions, and allowlists.
+- Optional NSFW filtering with a bundled OISD list and optional online updates.
+- Cleanup statistics and settings import/export.
 
-Die öffentliche Release-Kandidatenversion ist in privaten Firefox-Fenstern nicht verfügbar. Damit wird eine Vermischung von privaten und normalen Browserdaten im gemeinsamen Erweiterungsspeicher verhindert. Unterstützung für private Fenster setzt eine gesondert geprüfte Speichertrennung voraus.
+History and cookie deletion can be irreversible. Review the selected scope and rules before enabling automatic cleanup. Firefox does not support hostname-scoped cache and form-data deletion; those data types remain available only through the separate global cleanup feature.
 
-## Installation
+## Installation and development
 
-Die Erweiterung nutzt die Add-on-ID `history-manager@combined.local`.
+Requires Firefox 128 or later. Private-window execution is disabled in this release candidate. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json`. This is a development installation; permanent installation in standard Firefox requires signing.
 
-- Zum Testen: `about:debugging#/runtime/this-firefox` öffnen, **Temporäres Add-on laden** und die `manifest.json` aus diesem Ordner auswählen.
-- Für eine dauerhafte Installation muss das XPI signiert werden. Eine normale Firefox-Releaseversion installiert unsignierte XPIs nicht dauerhaft.
-- `dist/firefox-history-manager.xpi` ist der vorhandene Paketstand.
+The existing extension ID is retained: `history-manager@combined.local`. Back up your rules and settings before uninstalling any previous installation.
 
-Hinweise zu den Änderungen der optimierten Version stehen in [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md).
+## Permissions and privacy
 
-## Reproduzierbarer XPI-Build
+History, storage, alarms, idle detection, tab information and context menus support the cleanup workflow. Optional browsing-data, download and notification permissions support the corresponding features. The OISD updater requests network access only when needed. See [PRIVACY.md](PRIVACY.md) for the reviewed data flows and remaining verification.
 
-Voraussetzung: Python 3.9 oder neuer, keine zusätzlichen Python-Pakete.
+## Testing
+
+Requires Node.js 22+:
+
+```sh
+node --test tests/regression.test.cjs
+```
+
+See [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md) for historical optimization notes.
+
+## Reproducible unsigned build
+
+Requires Python 3.9+ (standard library only):
 
 ```sh
 python scripts/build_xpi.py
 ```
 
-Das Paket und seine SHA-256-Prüfsumme werden unter `dist/firefox-history-manager-<version>.xpi` und `dist/firefox-history-manager-<version>.xpi.sha256` erzeugt. Die Version stammt aus dem Manifest; vorhandene Dateien werden nicht überschrieben. `build-files.json` definiert explizit alle Paketdateien. Bei neuen Laufzeitdateien oder einer ausgewählten Projektlizenz muss die Liste aktualisiert werden. Der Build ist unsigniert und kein veröffentlichter Release. Identische Eingabedateien erzeugen identische ZIP-Bytes; die Firefox-Signierung ist ein separater Schritt.
+The versioned XPI and SHA-256 checksum are written to `dist/`. The builder reads the version from the manifest, refuses overwrites and uses the explicit `build-files.json` allowlist. Identical source bytes produce identical unsigned packages. Signing is a separate step. The existing tracked XPI is not a build of these unreleased changes.
 
-## Tests
+## Release status and licensing
 
-Die Tests liegen unter `tests/`. Sie laufen als eigenständige Node-Skripte:
-
-```powershell
-Get-ChildItem tests -File | Where-Object { $_.Extension -in ".mjs", ".cjs" } | ForEach-Object { node $_.FullName }
-```
-
-## Rechte
-
-Firefox 128 oder neuer wird benötigt. Die OISD-Netzwerkberechtigungen werden erst bei Bedarf angefordert; die eingebaute kleine Liste und die Historienfunktionen bleiben ohne Netzwerkberechtigung verfügbar.
-
-
-Die Erweiterung verarbeitet Historie, Regeln und Einstellungen lokal. Die optionale OISD-Aktualisierung ruft externe Domainlisten ab; dabei entstehen normale Netzwerk-Verbindungsdaten.
-
-Firefox unterstützt die hostnamebezogene Bereinigung für Cookies, nicht für Cache oder Formulardaten. Domain-Löschungen und automatische Besuchsregeln löschen diese beiden Datentypen daher nicht. Die explizite globale Bereinigung bleibt verfügbar.
+This branch is a release candidate, not an approved public release. Native CI, packaged browser testing, and final security, privacy and license review are outstanding. A license for the original project code has not been selected. Do not assume permission to redistribute that code. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
