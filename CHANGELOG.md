@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.13 (release candidate)
+
+- Refresh the History Manager icon with a green history-clock design readable at toolbar sizes.
+- Preview the time range, affected data types and example domains before manual global cleanup. Reject confirmation if the scope has changed.
+- Verify the original OISD snapshot byte-for-byte against the pinned upstream commit.
+- Consolidate the former optimization notes into this changelog.
+
+Unsigned preview; not a new signed release.
+
 ## 1.8.12 (release candidate)
 
 - Require Firefox Desktop 142 or newer; Android support is not declared.
@@ -27,4 +36,13 @@ Native CI and reproducible unsigned builds are required for this candidate. Live
 
 ## 1.8.9
 
-Imported repository baseline. See [historical optimization notes](README-OPTIMIERUNG.md) for existing behavior. No release date is asserted.
+Imported repository baseline.
+
+## 1.8.8 (historical test build)
+
+- Read settings without loading large NSFW cache chunks; avoid rebuilding alarms and menus for stats-only changes.
+- Load list updates atomically and reuse or migrate existing caches. Parse lines without a second full-sized array and release disabled in-memory filters.
+- Serialize statistic updates and traverse history in batches without skipping equal timestamps.
+- Limit cookies, form data and cache to the all-time global path; Firefox cannot clear these data types before a cutoff. Dated download records remain separate.
+
+These were regression-tested with mocked browser APIs; no Firefox RAM benchmark was performed for 1.8.8.
