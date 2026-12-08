@@ -10,6 +10,10 @@ Firefox-Erweiterung zum automatischen Bereinigen der Browser-Historie und zum so
 - Optionaler NSFW-Filter auf Basis einer OISD-Domainliste.
 - Statistik und Export/Import der Einstellungen.
 
+## Private Fenster
+
+Die öffentliche Release-Kandidatenversion ist in privaten Firefox-Fenstern nicht verfügbar. Damit wird eine Vermischung von privaten und normalen Browserdaten im gemeinsamen Erweiterungsspeicher verhindert. Unterstützung für private Fenster setzt eine gesondert geprüfte Speichertrennung voraus.
+
 ## Installation
 
 Die Erweiterung nutzt die Add-on-ID `history-manager@combined.local`.
