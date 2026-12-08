@@ -1,6 +1,7 @@
 {
   "slug": "firefox-history-manager",
   "files": [
+    "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "background.js",
     "data/oisd-nsfw-small.txt",
