@@ -46,4 +46,4 @@ The versioned XPI and SHA-256 checksum are written to `dist/`. The builder reads
 
 ## Release status and licensing
 
-This branch is a release candidate, not an approved public release. Native CI, packaged browser testing, and final security, privacy and license review are outstanding. A license for the original project code has not been selected. Do not assume permission to redistribute that code. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+This branch is a release candidate, not an approved public release. Native CI, packaged browser testing, and final security, privacy and license review are outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
