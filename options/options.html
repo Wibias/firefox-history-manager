@@ -41,7 +41,7 @@
           <div class="matrix-row" role="row">
             <span class="matrix-row-head" role="rowheader">Suchvorschläge</span>
             <span class="matrix-cell col-a"><label class="matrix-check"><input id="global-form-data" type="checkbox" /><span>an</span></label></span>
-            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-form-data" type="checkbox" /><span>löschen</span></label></span>
+            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-form-data" type="checkbox" disabled /><span>nicht möglich</span></label></span>
           </div>
           <div class="matrix-row" role="row">
             <span class="matrix-row-head" role="rowheader">Cookies</span>
@@ -51,7 +51,7 @@
           <div class="matrix-row" role="row">
             <span class="matrix-row-head" role="rowheader">Cache</span>
             <span class="matrix-cell col-a"><label class="matrix-check"><input id="global-cache" type="checkbox" /><span>an</span></label></span>
-            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-cache" type="checkbox" /><span>löschen</span></label></span>
+            <span class="matrix-cell col-b"><label class="matrix-check"><input id="visit-cache" type="checkbox" disabled /><span>nicht möglich</span></label></span>
           </div>
           <div class="matrix-row" role="row">
             <span class="matrix-row-head" role="rowheader">Downloads</span>
@@ -60,7 +60,7 @@
           </div>
         </div>
         <p id="matrix-hint" class="hint compact-hint">
-          Cookies löschen = meist abgemeldet. Wichtig: Cookies, Cache und Formulardaten werden global nur im Modus „Gesamte Historie“ gelöscht, nicht im Modus „Älter als“. Pro-Domain-Ausnahmen stehen unten.
+          Cookies löschen = meist abgemeldet. Wichtig: Cookies, Cache und Formulardaten werden global nur im Modus „Gesamte Historie“ gelöscht, nicht im Modus „Älter als“. Firefox unterstützt die gezielte Löschung pro Domain nur für Cookies. Cache und Suchvorschläge bleiben bei Domain-Löschungen erhalten. Pro-Domain-Ausnahmen stehen unten.
         </p>
         <p id="form-data-hint" class="hint compact-hint"></p>
       </section>
