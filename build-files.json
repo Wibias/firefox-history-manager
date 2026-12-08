@@ -1,0 +1,25 @@
+{
+  "slug": "firefox-history-manager",
+  "files": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "background.js",
+    "data/oisd-nsfw-small.txt",
+    "icons/icon.svg",
+    "lib/browsing-data-ops.js",
+    "lib/history-ops.js",
+    "lib/nsfw-filter.js",
+    "lib/patterns.js",
+    "lib/storage.js",
+    "lib/ui-loading.css",
+    "lib/ui-loading.js",
+    "licenses/OISD-GPL-3.0.txt",
+    "manifest.json",
+    "options/options.css",
+    "options/options.html",
+    "options/options.js",
+    "popup/popup.css",
+    "popup/popup.html",
+    "popup/popup.js"
+  ]
+}

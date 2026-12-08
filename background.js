@@ -436,9 +436,7 @@ browser.runtime.onMessage.addListener((message) => {
       return getSettings().then(async (settings) => {
         const listSize = message.listSize ?? settings.nsfwFilter.listSize ?? "small";
         const draft = message.nsfwDraft;
-        const result = await fetchAndStoreOisdList(listSize, {
-          requestPermission: Boolean(message.requestPermission)
-        });
+        const result = await fetchAndStoreOisdList(listSize);
 
         const nextFilter = {
           listSize: result.listSize,
@@ -460,10 +458,9 @@ browser.runtime.onMessage.addListener((message) => {
         await configureNsfwUpdateAlarm(await getSettings());
         return result;
       });
-    case "requestNsfwNetworkPermission":
-      return ensureNsfwNetworkPermission();
+    case "requestNsfwNetworkPermission": // Legacy message: check only; permission requests belong to UI clicks.
     case "hasNsfwNetworkPermission":
-      return hasNsfwNetworkPermission();
+      return hasNsfwNetworkPermission(message.listSize);
     case "purgeNsfwHistory":
       return getSettings().then(async (settings) => {
         const result = await purgeNsfwFromHistory(settings);

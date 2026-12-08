@@ -255,3 +255,67 @@ test("oversized filter download is rejected before reading or storing", async ()
   await assert.rejects(e.eval('readBoundedListResponse({headers:{get:()=>String(65*1024*1024)},body:{getReader(){throw Error("should not read");}}})'), /Filterliste zu groß/);
   assert.equal(e.calls.storageWrites.length,0);
 });
+
+test("domain rules never match a hostname prefix or URL credentials", () => {
+  const e = makeEnvironment();
+  for (const url of ["https://example.com/", "https://www.example.com/a", "https://example.com:8443/path"]) {
+    assert.equal(e.eval("matchesRule")(url, "example.com*"), true);
+  }
+  for (const url of ["https://example.com.evil.test/", "https://example.com@evil.test/", "https://sub.example.com/"]) {
+    assert.equal(e.eval("matchesRule")(url, "example.com*"), false);
+  }
+  assert.equal(e.eval("hostnameMatchesPattern")("example.com.evil.test", "example.com*"), false);
+  assert.equal(e.eval("matchesRule")("https://sub.example.com/a", "*example.com*"), true);
+  assert.equal(e.eval("matchesRule")("https://example.com/path/a", "example.com/path*"), true);
+  assert.equal(e.eval("matchesRule")("http://[::1]:8080/a", "[::1]*"), true);
+});
+
+test("domain removal never requests unscoped cache or form data", async () => {
+  const e = makeEnvironment({visitCleanup:{formData:true,cache:true,cookies:true}});
+  e.browser.permissions.contains = async () => true;
+  const settings = await e.eval("getSettings()");
+  assert.equal(settings.visitCleanup.formData, false);
+  assert.equal(settings.visitCleanup.cache, false);
+  assert.equal(settings.visitCleanup.cookies, true);
+  await e.eval('clearDomainBrowsingData("example.test", {formData:true,cache:true,cookies:true})');
+  assert.equal(e.calls.browsingClears.length, 1);
+  assert.deepEqual(Object.keys(e.calls.browsingClears[0].types), ["cookies"]);
+  assert.deepEqual(Array.from(e.calls.browsingClears[0].opts.hostnames), ["example.test","www.example.test"]);
+  await e.eval('clearDomainBrowsingData("example.test", {formData:true,cache:true})');
+  assert.equal(e.calls.browsingClears.length, 1);
+  await e.eval('removeBrowsingDataForHostnames([], {cookies:true})');
+  assert.equal(e.calls.browsingClears.length, 1, "empty hostname set must never erase all cookies");
+  await e.eval('saveSettings({visitCleanup:{formData:true,cache:true,cookies:true}})');
+  assert.equal(e.data.visitCleanup.formData, false);
+  assert.equal(e.data.visitCleanup.cache, false);
+  await e.eval('removeGlobalBrowsingDataSince(0, {formData:true,cache:true,cookies:true})');
+  assert.equal(e.calls.browsingClears.length, 2);
+  assert.deepEqual(Object.keys(e.calls.browsingClears[1].types).sort(), ["cache","cookies","formData"]);
+});
+
+test("OISD source permission checks allow the granted source without accessing ungranted hosts", async () => {
+  const e = makeEnvironment();
+  const checked = [];
+  e.browser.permissions.contains = async ({origins}) => {
+    checked.push(...origins);
+    return origins.length === 1 && origins[0] === "https://raw.githubusercontent.com/*";
+  };
+  assert.equal(await e.eval('hasNsfwNetworkPermission("small")'), true);
+  assert.equal(await e.eval('hasNsfwNetworkPermission("full")'), true);
+  assert.equal(await e.eval('hasNsfwSourcePermission("https://example.test/")'), false);
+  assert.ok(!checked.includes("https://example.test/*"));
+  e.eval('globalThis.fetched = []; fetchRemoteText = async url => { fetched.push(url); return "example.test\\n"; };');
+  const result = await e.eval('downloadOisdListText("small")');
+  assert.equal(result.fromNetwork, true);
+  assert.equal(result.source, "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild2_nsfw_small.txt");
+  assert.equal(e.eval("fetched.length"), 1);
+  assert.ok(result.domains.has("example.test"));
+});
+
+test("denied OISD network permissions fail closed for the full list", async () => {
+  const e = makeEnvironment();
+  e.eval('globalThis.networkCalls = 0; fetchRemoteText = async () => { networkCalls++; throw Error("unexpected network request"); };');
+  assert.equal(await e.eval('hasNsfwNetworkPermission("full")'), false);
+  await assert.rejects(e.eval('downloadOisdListText("full")'), /Netzwerk-Berechtigung/);
+  assert.equal(e.eval("networkCalls"), 0);
+});

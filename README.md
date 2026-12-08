@@ -1,33 +1,49 @@
 # History Manager
 
-Firefox-Erweiterung zum automatischen Bereinigen der Browser-Historie und zum sofortigen Löschen einzelner Seiten.
+A Firefox extension for configurable browsing-history cleanup and immediate deletion of individual sites.
 
-## Funktionen
+[Deutsch](README.de.md) | [Privacy](PRIVACY.md) | [Security](SECURITY.md) | [Changelog](CHANGELOG.md)
 
-- Automatische Bereinigung nach konfigurierbarem Zeitraum.
-- Sofortiges Löschen der aktuellen Seite über das Popup.
-- Regeln, Ausnahmen und Whitelist für Domain-Bereinigung.
-- Optionaler NSFW-Filter auf Basis einer OISD-Domainliste.
-- Statistik und Export/Import der Einstellungen.
+## Features
 
-## Installation
+- Scheduled history cleanup with configurable retention periods.
+- Delete the current site's history from the toolbar popup.
+- Domain and URL rules, exceptions, and allowlists.
+- Optional NSFW filtering with a bundled OISD list and optional online updates.
+- Cleanup statistics and settings import/export.
 
-Die Erweiterung nutzt die Add-on-ID `history-manager@combined.local`.
+History and cookie deletion can be irreversible. Review the selected scope and rules before enabling automatic cleanup. Firefox does not support hostname-scoped cache and form-data deletion; those data types remain available only through the separate global cleanup feature.
 
-- Zum Testen: `about:debugging#/runtime/this-firefox` öffnen, **Temporäres Add-on laden** und die `manifest.json` aus diesem Ordner auswählen.
-- Für eine dauerhafte Installation muss das XPI signiert werden. Eine normale Firefox-Releaseversion installiert unsignierte XPIs nicht dauerhaft.
-- `dist/firefox-history-manager.xpi` ist der vorhandene Paketstand.
+## Installation and development
 
-Hinweise zu den Änderungen der optimierten Version stehen in [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md).
+Requires Firefox 128 or later. Private-window execution is disabled in this release candidate. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json`. This is a development installation; permanent installation in standard Firefox requires signing.
 
-## Tests
+The existing extension ID is retained: `history-manager@combined.local`. Back up your rules and settings before uninstalling any previous installation.
 
-Die Tests liegen unter `tests/`. Sie laufen als eigenständige Node-Skripte:
+## Permissions and privacy
 
-```powershell
-Get-ChildItem tests -File | Where-Object { $_.Extension -in ".mjs", ".cjs" } | ForEach-Object { node $_.FullName }
+History, storage, alarms, idle detection, tab information and context menus support the cleanup workflow. Optional browsing-data, download and notification permissions support the corresponding features. The OISD updater requests network access only when needed. See [PRIVACY.md](PRIVACY.md) for the reviewed data flows and remaining verification.
+
+## Testing
+
+Requires Node.js 22+:
+
+```sh
+node --test tests/regression.test.cjs
 ```
 
-## Rechte
+See [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md) for historical optimization notes.
 
-Die Erweiterung deklariert nur die für Historie, Cookies und Einstellungen benötigten Firefox-Berechtigungen. Es werden keine Daten an Dritte gesendet.
+## Reproducible unsigned build
+
+Requires Python 3.9+ (standard library only):
+
+```sh
+python scripts/build_xpi.py
+```
+
+The versioned XPI and SHA-256 checksum are written to `dist/`. The builder reads the version from the manifest, refuses overwrites and uses the explicit `build-files.json` allowlist. Identical source bytes produce identical unsigned packages. Signing is a separate step. Versioned packages are generated from source; obsolete tracked XPIs are removed from the current tree.
+
+## Release status and licensing
+
+Version 1.8.10 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
