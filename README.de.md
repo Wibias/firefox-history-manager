@@ -45,7 +45,7 @@ Get-ChildItem tests -File | Where-Object { $_.Extension -in ".mjs", ".cjs" } | F
 
 ## Rechte
 
-Firefox 128 oder neuer wird benötigt. Die OISD-Netzwerkberechtigungen werden erst bei Bedarf angefordert; die eingebaute kleine Liste und die Historienfunktionen bleiben ohne Netzwerkberechtigung verfügbar.
+Firefox Desktop 142 oder neuer wird benötigt. Android wird nicht unterstützt. Die OISD-Netzwerkberechtigungen werden erst bei Bedarf angefordert; die eingebaute kleine Liste und die Historienfunktionen bleiben ohne Netzwerkberechtigung verfügbar.
 
 
 Die Erweiterung verarbeitet Historie, Regeln und Einstellungen lokal. Die optionale OISD-Aktualisierung ruft externe Domainlisten ab; dabei entstehen normale Netzwerk-Verbindungsdaten.

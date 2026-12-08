@@ -16,7 +16,7 @@ History and cookie deletion can be irreversible. Review the selected scope and r
 
 ## Installation and development
 
-Requires Firefox 128 or later. Private-window execution is disabled in this release candidate. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json`. This is a development installation; permanent installation in standard Firefox requires signing.
+Requires Firefox Desktop 142 or later. Android is not supported. Private-window execution is disabled in this release candidate. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json`. This is a development installation; permanent installation in standard Firefox requires signing.
 
 The existing extension ID is retained: `history-manager@combined.local`. Back up your rules and settings before uninstalling any previous installation.
 
@@ -46,4 +46,4 @@ The versioned XPI and SHA-256 checksum are written to `dist/`. The builder reads
 
 ## Release status and licensing
 
-Version 1.8.11 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Version 1.8.12 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

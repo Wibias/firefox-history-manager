@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "History Manager",
-  "version": "1.8.11",
+  "version": "1.8.12",
   "description": "Historie automatisch bereinigen und pro Seite sofort löschen.",
   "icons": {
     "48": "icons/icon.svg",
@@ -48,7 +48,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "history-manager@combined.local",
-      "strict_min_version": "128.0",
+      "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": [
           "none"
