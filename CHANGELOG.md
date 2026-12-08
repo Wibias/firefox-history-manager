@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check network access separately for each OISD source and request only the selected list host and its fallback.
 - Restrict domain rules to intended hostnames and prevent unsupported hostname-scoped cache and form-data deletion.
 - Make OISD network access optional; retain the bundled offline list.
 - Disable private-window execution pending verified storage isolation.
