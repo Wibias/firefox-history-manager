@@ -332,7 +332,11 @@ async function loadPageStatus() {
 
     const info = document.createElement("div");
     info.className = "rule-info";
-    info.innerHTML = `<strong>${rule.label}</strong><br><code>${rule.pattern}</code>`;
+    const label = document.createElement("strong");
+    label.textContent = rule.label;
+    const pattern = document.createElement("code");
+    pattern.textContent = rule.pattern;
+    info.append(label, document.createElement("br"), pattern);
 
     item.append(info, removeBtn);
     matchingRulesEl.appendChild(item);

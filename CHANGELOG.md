@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.11 (release candidate)
+
+- Render dynamic rule and cleanup text safely without HTML interpolation.
+- Add Mozilla lint and temporary native Firefox installation/popup/storage smoke tests.
+
+Full feature validation and signing remain outstanding.
+
 ## 1.8.10 (release candidate)
 
 - Check network access separately for each OISD source and request only the selected list host and its fallback.
