@@ -30,4 +30,4 @@ Get-ChildItem tests -File | Where-Object { $_.Extension -in ".mjs", ".cjs" } | F
 
 ## Rechte
 
-Die Erweiterung deklariert nur die für Historie, Cookies und Einstellungen benötigten Firefox-Berechtigungen. Es werden keine Daten an Dritte gesendet.
+Die Erweiterung verarbeitet Historie, Regeln und Einstellungen lokal. Die optionale OISD-Aktualisierung ruft externe Domainlisten ab; dabei entstehen normale Netzwerk-Verbindungsdaten.\n\nFirefox unterstützt die hostnamebezogene Bereinigung für Cookies, nicht für Cache oder Formulardaten. Domain-Löschungen und automatische Besuchsregeln löschen diese beiden Datentypen daher nicht. Die explizite globale Bereinigung bleibt verfügbar.
