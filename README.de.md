@@ -22,7 +22,6 @@ Die Erweiterung nutzt die Add-on-ID `history-manager@combined.local`.
 
 - Zum Testen: `about:debugging#/runtime/this-firefox` öffnen, **Temporäres Add-on laden** und die `manifest.json` aus diesem Ordner auswählen.
 - Für eine dauerhafte Installation muss das XPI signiert werden. Eine normale Firefox-Releaseversion installiert unsignierte XPIs nicht dauerhaft.
-- `dist/firefox-history-manager.xpi` ist der vorhandene Paketstand.
 
 Hinweise zu den Änderungen der optimierten Version stehen in [README-OPTIMIERUNG.md](README-OPTIMIERUNG.md).
 
@@ -34,7 +33,7 @@ Voraussetzung: Python 3.9 oder neuer, keine zusätzlichen Python-Pakete.
 python scripts/build_xpi.py
 ```
 
-Das Paket und seine SHA-256-Prüfsumme werden unter `dist/firefox-history-manager-<version>.xpi` und `dist/firefox-history-manager-<version>.xpi.sha256` erzeugt. Die Version stammt aus dem Manifest; vorhandene Dateien werden nicht überschrieben. `build-files.json` definiert explizit alle Paketdateien. Bei neuen Laufzeitdateien oder einer ausgewählten Projektlizenz muss die Liste aktualisiert werden. Der Build ist unsigniert und kein veröffentlichter Release. Identische Eingabedateien erzeugen identische ZIP-Bytes; die Firefox-Signierung ist ein separater Schritt.
+Das Paket und seine SHA-256-Prüfsumme werden unter `dist/firefox-history-manager-<version>.xpi` und `dist/firefox-history-manager-<version>.xpi.sha256` erzeugt. Die Version stammt aus dem Manifest; vorhandene Dateien werden nicht überschrieben. `build-files.json` definiert explizit alle Paketdateien. Bei neuen Laufzeitdateien oder einer ausgewählten Projektlizenz muss die Liste aktualisiert werden. Der Build ist unsigniert und dient der Prüfung. Die dauerhafte Installation in Firefox erfordert eine Signierung. Identische Eingabedateien erzeugen identische ZIP-Bytes; die Firefox-Signierung ist ein separater Schritt.
 
 ## Tests
 
