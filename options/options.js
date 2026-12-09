@@ -479,6 +479,12 @@ async function loadSettings(options = {}) {
   statGlobal.textContent = String(settings.stats.deletedGlobal);
   statLastRun.textContent = formatDate(settings.stats.lastGlobalRun);
 
+  const restoreRules = document.getElementById("restore-rules");
+  if (restoreRules) {
+    const snapshot = await browser.runtime.sendMessage({action:"ruleSnapshotState"}).catch(() => null);
+    restoreRules.disabled = !snapshot?.at;
+    restoreRules.title = snapshot?.at ? new Date(snapshot.at).toLocaleString("de-DE") : "Keine Sicherung vorhanden";
+  }
   renderRules(settings.autoDeleteRules);
   currentVisitCleanup = settings.visitCleanup;
   renderVisitOverrides(settings.visitBrowsingOverrides);
@@ -958,3 +964,13 @@ nsfwPurgeBtn.addEventListener("click", async () => {
 });
 
 void loadSettings();
+
+document.getElementById("restore-rules")?.addEventListener("click", async () => {
+  if (!window.confirm("Vorherige Regeln und Ausnahmen wiederherstellen? Gelöschte Historie kommt dadurch nicht zurück.")) return;
+  try {
+    await browser.runtime.sendMessage({action:"restoreRuleSnapshot"});
+    await loadSettings();
+  } catch {
+    window.alert("Regeln konnten nicht wiederhergestellt werden.");
+  }
+});

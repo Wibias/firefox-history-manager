@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 (release candidate)
+
+- Redesign the dark popup around the current rule, cleanup preview and automation settings.
+
+- Add a timed pause for automatic cleanup, a read-only visit-rule sample, a local last/next cleanup summary and one-step rule snapshot restoration.
+- Rule restoration does not restore deleted browsing history. The overview does not log URLs.
+
 ## 1.8.13 (release candidate)
 
 - Refresh the History Manager icon with a green history-clock design readable at toolbar sizes.

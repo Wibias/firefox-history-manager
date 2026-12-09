@@ -481,4 +481,64 @@ for (const input of [keepFormDataInput, keepCookiesInput, keepCacheInput]) {
   });
 }
 
+const automationPause = document.getElementById("automation-pause");
+const automationPauseStatus = document.getElementById("automation-pause-status");
+const automationPreview = document.getElementById("automation-preview");
+const automationReasons = {
+  "empty-whitelist": "Whitelist leer", whitelisted: "Whitelist",
+  "not-whitelisted": "nicht auf der Whitelist", nsfw: "NSFW-Regel",
+  blacklisted: "Blacklist", "not-listed": "keine Löschregel"
+};
+
+function showAutomationPause(until) {
+  const paused = until > Date.now();
+  automationPause.value = paused ? (until - Date.now() > 7200000 ? "24" : "2") : "0";
+  automationPauseStatus.textContent = paused
+    ? "Pausiert bis " + new Date(until).toLocaleString("de-DE") + ". Manuelles Löschen bleibt möglich."
+    : "Zeit- und Besuchsautomatik nicht pausiert.";
+}
+automationPause?.addEventListener("change", async () => {
+  try {
+    const settings = await browser.runtime.sendMessage({action:"pauseAutomaticCleanup",hours:Number(automationPause.value)});
+    showAutomationPause(settings.automaticPauseUntil);
+  } catch {
+    automationPauseStatus.textContent = "Pause konnte nicht geändert werden.";
+  }
+});
+if (automationPause) browser.runtime.sendMessage({action:"getSettings"})
+  .then(settings => showAutomationPause(settings.automaticPauseUntil))
+  .catch(() => { automationPauseStatus.textContent = "Pausenstatus nicht verfügbar."; });
+
+document.getElementById("preview-automation")?.addEventListener("click", async () => {
+  automationPreview.hidden = false;
+  automationPreview.textContent = "Stichprobe wird geladen…";
+  try {
+    const rows = await browser.runtime.sendMessage({action:"previewVisitRules"});
+    const note = document.createElement("p");
+    note.textContent = "Stichprobe zuletzt besuchter URLs. Regeln bei einem Besuch ausgewertet, unabhängig von Pausen. Nichts wurde gelöscht.";
+    const list = document.createElement("ul");
+    for (const row of rows) {
+      const item = document.createElement("li");
+      item.textContent = [row.domain, row.willDelete ? "würde gelöscht" : "bleibt",
+        automationReasons[row.reason] || row.reason, ...row.ruleLabels,
+        ...(row.cookies ? ["Cookie-Löschung konfiguriert"] : [])].join(" · ");
+      list.append(item);
+    }
+    if (!rows.length) note.textContent = "Keine geeigneten Historieneinträge für die Stichprobe.";
+    automationPreview.replaceChildren(note, list);
+  } catch {
+    automationPreview.textContent = "Probelauf fehlgeschlagen.";
+  }
+});
+const cleanupOverview = document.getElementById("cleanup-overview");
+if (cleanupOverview) void browser.runtime.sendMessage({action:"cleanupOverview"}).then(data => {
+  const triggers = {idle:"bei Leerlauf",startup:"beim Firefox-Start",timer:"per Timer",manual:"manuell",disabled:"aus"};
+  const last = data.last ? new Date(data.last.at).toLocaleString("de-DE") +
+    " (" + (triggers[data.last.trigger] || data.last.trigger) + ")" : "kein Lauf protokolliert";
+  const next = data.pauseUntil > Date.now() ? "pausiert" : data.next
+    ? new Date(data.next).toLocaleString("de-DE") : (triggers[data.trigger] || "unbekannt");
+  cleanupOverview.textContent = "Zuletzt: " + last + " · Nächster Lauf: " + next +
+    (data.last?.browsingSummary?.length ? " · Zusätzlich: " + data.last.browsingSummary.join(", ") : "") +
+    (data.last?.browsingDataSkipped ? " · Zusätzliche Browserdaten im gewählten Zeitraum nicht gelöscht." : "");
+}).catch(() => { cleanupOverview.textContent = "Bereinigungsübersicht nicht verfügbar."; });
 void init();

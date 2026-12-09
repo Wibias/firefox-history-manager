@@ -618,3 +618,10 @@ td code {
     grid-template-columns: 1fr;
   }
 }
+
+:root{color-scheme:dark}
+body{background:#181a1d}
+.hero{background:#202327;border-color:#353a42;align-items:center;flex-wrap:wrap}
+.stats{display:flex;flex-wrap:wrap;gap:10px 16px}
+.stats div{background:none;border-radius:0;padding:0;text-align:left}
+:focus-visible{outline:2px solid #9ac8fc;outline-offset:2px}
