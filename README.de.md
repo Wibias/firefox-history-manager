@@ -1,5 +1,6 @@
 # History Manager
 
+Die [GitHub-Vorabversionen](https://github.com/Wibias/firefox-history-manager/releases) bieten ab Version 1.9.1 die unsignierte XPI direkt zum Download an. Zum temporären Testen in `about:debugging#/runtime/this-firefox` **Temporäres Add-on laden** wählen und die XPI öffnen. Für eine dauerhafte Installation in regulärem Firefox ist weiterhin eine Mozilla-Signatur erforderlich.
 [English](README.md) | [Datenschutz](PRIVACY.md) | [Sicherheit](SECURITY.md) | [Changelog](CHANGELOG.md)
 
 Firefox-Erweiterung zum automatischen Bereinigen der Browser-Historie und zum sofortigen Löschen einzelner Seiten.
