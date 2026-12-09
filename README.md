@@ -1,6 +1,6 @@
 # History Manager
 
-From version 1.9.1, download the unsigned XPI directly from [GitHub prereleases](https://github.com/Wibias/firefox-history-manager/releases). To test it temporarily, choose **Load Temporary Add-on** in `about:debugging#/runtime/this-firefox` and select the downloaded XPI. Permanent installation in standard Firefox still requires a Mozilla signature.
+From version 1.9.2, download the unsigned XPI directly from [GitHub prereleases](https://github.com/Wibias/firefox-history-manager/releases). To test it temporarily, choose **Load Temporary Add-on** in `about:debugging#/runtime/this-firefox` and select the downloaded XPI. Permanent installation in standard Firefox still requires a Mozilla signature.
 A Firefox extension for configurable browsing-history cleanup and immediate deletion of individual sites.
 
 [Deutsch](README.de.md) | [Privacy](PRIVACY.md) | [Security](SECURITY.md) | [Changelog](CHANGELOG.md)
@@ -46,4 +46,4 @@ The versioned XPI and SHA-256 checksum are written to `dist/`. The builder reads
 
 ## Release status and licensing
 
-Version 1.9.1 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Version 1.9.2 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
