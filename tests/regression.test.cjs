@@ -354,3 +354,42 @@ test("a permission change invalidates a confirmed manual cleanup scope", async (
   assert.equal(e.visits.length, 1);
   assert.equal(e.calls.browsingClears.length, 0);
 });
+
+test("visit-rule preview samples both outcomes and writes no history or settings", async () => {
+  const date = Date.now();
+  const e = makeEnvironment({autoDeleteRules:[{enabled:true,pattern:"block.test*",label:"Block"}]}, [
+    {url:"https://block.test/one",lastVisitTime:date},
+    {url:"https://keep.test/two",lastVisitTime:date-1}
+  ]);
+  await e.startBackground();
+  const before = e.calls.storageWrites.length;
+  const rows = await e.eval("previewVisitRules()");
+  assert.deepEqual(Array.from(rows, r => [r.domain,r.willDelete,r.reason]),
+    [["block.test",true,"blacklisted"],["keep.test",false,"not-listed"]]);
+  assert.equal(e.visits.length,2);
+  assert.equal(e.calls.storageWrites.length,before);
+});
+
+test("pause protects automatic visits and global cleanup without disabling explicit cleanup", async () => {
+  const e = makeEnvironment({automaticPauseUntil:Date.now()+3600000,globalCleanup:{enabled:true,mode:"all"},
+    autoDeleteRules:[{enabled:true,pattern:"block.test*"}]}, [{url:"https://block.test/one",lastVisitTime:Date.now()}]);
+  await e.startBackground();
+  await e.eval('handleVisited({url:"https://block.test/one"})');
+  assert.equal((await e.eval("executeGlobalCleanup()")).reason,"paused");
+  assert.equal(e.visits.length,1);
+  await e.eval("describeManualCleanup(currentSettings.globalCleanup).then(scope=>executeGlobalCleanup(true, scope))");
+  assert.equal(e.visits.length,0);
+  assert.equal(e.data.stats.lastCleanupSummary.trigger,"manual");
+  assert.ok(!JSON.stringify(e.data.stats.lastCleanupSummary).includes("block.test"));
+});
+
+test("restoring a rule snapshot does not edit history", async () => {
+  const e = makeEnvironment({autoDeleteMode:"blacklist",autoDeleteRules:[]});
+  await e.eval('importRules({rules:[{pattern:"example.test"}],autoDeleteMode:"whitelist"})');
+  assert.equal(e.data.autoDeleteMode,"whitelist");
+  assert.equal(e.data.autoDeleteRules.length,1);
+  assert.equal(await e.eval("restoreRuleSnapshot()"),true);
+  assert.equal(e.data.autoDeleteMode,"blacklist");
+  assert.equal(e.data.autoDeleteRules.length,0);
+  assert.equal(e.data.lastRuleSnapshot.mode,"whitelist");
+});

@@ -121,6 +121,29 @@ function onIdleStateChanged(state) {
   }
 }
 
+async function isAutomaticCleanupPaused() {
+  const { automaticPauseUntil } = await browser.storage.local.get("automaticPauseUntil");
+  return Number.isSafeInteger(automaticPauseUntil) && automaticPauseUntil > Date.now();
+}
+
+async function previewVisitRules() {
+  const settings = await getSettings();
+  const recent = await browser.history.search({ text: "", startTime: 0, maxResults: 40 });
+  return recent.filter(item => item.url && isWebPage(item.url)).slice(0, 12).map(item => {
+    const decision = resolveAutoDelete(item.url, settings, {
+      isNsfw: url => isNsfwUrl(url, settings)
+    });
+    const rules = settings.autoDeleteRules.filter(rule => rule.enabled && matchesRule(item.url, rule.pattern));
+    return {
+      domain: getHostname(item.url),
+      willDelete: decision.willDelete,
+      reason: decision.reason,
+      ruleLabels: rules.map(rule => rule.label || rule.pattern),
+      cookies: decision.willDelete && resolveVisitBrowsingFlags(item.url, settings).cookies
+    };
+  });
+}
+
 async function executeGlobalCleanup(force = false, confirmedScope = null) {
   const settings = await getSettings();
   if (!force && !settings.globalCleanup.enabled) return { skipped: true, reason: "disabled" };
@@ -133,12 +156,20 @@ async function executeGlobalCleanup(force = false, confirmedScope = null) {
   if (force && !matchesManualCleanupScope(scope, confirmedScope)) {
     throw new Error("Der Löschumfang hat sich geändert. Öffne die Vorschau erneut.");
   }
+  if (!force && await isAutomaticCleanupPaused()) return { skipped: true, reason: "paused" };
   const result = await runGlobalCleanup(settings, { force, scope });
   if (result.deletedBefore === 0 && settings.globalCleanup.mode !== "all") {
     return { skipped: true, reason: "nothing-to-delete", ...result };
   }
 
-  await changeStats({ lastGlobalRun: Date.now() }, { deletedGlobal: 1 });
+  const at = Date.now();
+  await changeStats({
+    lastGlobalRun:at, lastCleanupSummary:{
+      at, trigger:force ? "manual" : settings.globalCleanup.trigger,
+      browsingSummary:result.browsingSummary || [],
+      browsingDataSkipped:Boolean(result.browsingDataSkipped)
+    }
+  }, {deletedGlobal:1});
 
   await notifyCleanup(settings, result);
   return result;
@@ -173,7 +204,7 @@ async function handleVisited(historyItem) {
   const decision = resolveAutoDelete(url, settings, {
     isNsfw: (targetUrl) => isNsfwUrl(targetUrl, settings)
   });
-  if (!decision.willDelete) return;
+  if (!decision.willDelete || await isAutomaticCleanupPaused()) return;
 
   await browser.history.deleteUrl({ url });
 
@@ -373,6 +404,22 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
 
 browser.runtime.onMessage.addListener((message) => {
   switch (message.action) {
+    case "ruleSnapshotState":
+      return browser.storage.local.get("lastRuleSnapshot").then(data => ({at:data.lastRuleSnapshot?.at || null}));
+    case "restoreRuleSnapshot":
+      return restoreRuleSnapshot().then(async restored => { if (restored) await refreshSettings(); return restored; });
+    case "cleanupOverview":
+      return Promise.all([getSettings(),browser.alarms.get?.(GLOBAL_ALARM)]).then(([settings,alarm]) => ({
+        last:settings.stats.lastCleanupSummary || null,
+        next:alarm?.scheduledTime || null,
+        trigger:settings.globalCleanup.enabled ? settings.globalCleanup.trigger : "disabled",
+        pauseUntil:settings.automaticPauseUntil
+      }));
+    case "pauseAutomaticCleanup":
+      if (![0, 2, 24].includes(message.hours)) return undefined;
+      return saveSettings({automaticPauseUntil: message.hours ? Date.now() + message.hours * 3600000 : 0});
+    case "previewVisitRules":
+      return previewVisitRules();
     case "getSettings":
       return getSettings();
     case "importRules":
