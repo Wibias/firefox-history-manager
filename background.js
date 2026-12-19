@@ -195,7 +195,13 @@ async function updateTabBadge(tabId, url) {
   badgeLookups.set(tabId, token);
   try {
     const hostname = getHostname(url);
-    const results = await browser.history.search({ text: hostname, maxResults: 9999, startTime: 0 });
+    const results = await browser.history.search({ text: hostname, maxResults: 9999, startTime: 0 })
+      .catch(() => {
+        if (badgeLookups.get(tabId) === token) {
+          console.warn("[History Manager] Besuchszahl konnte nicht ermittelt werden.");
+        }
+        return [];
+      });
     if (badgeLookups.get(tabId) !== token) return;
 
     // Firefox also matches page titles, paths and other domains. Each
@@ -345,7 +351,11 @@ browser.storage.onChanged.addListener((changes, area) => {
 
 browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status !== "complete" && !changeInfo.url) return;
-  await updateTabBadge(tabId, tab.url).catch(() => {}); // The tab may have closed.
+  await updateTabBadge(tabId, tab.url).catch(async () => {
+    if (await browser.tabs.get(tabId).catch(() => null)) {
+      console.warn("[History Manager] Besuchsanzeige konnte nicht aktualisiert werden.");
+    }
+  });
 });
 
 browser.tabs.onActivated.addListener(async (activeInfo) => {

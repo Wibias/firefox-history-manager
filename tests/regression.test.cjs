@@ -499,6 +499,33 @@ test("a late history result cannot put the old site's badge on a new tab URL", a
   assert.equal(badge, "");
 });
 
+test("a failed badge lookup clears only its own navigation and omits the URL from warnings", async () => {
+  const e = makeEnvironment({ showVisitBadge: true });
+  let badge, rejectSlow;
+  const warnings = [];
+  e.context.console = { ...console, warn: (...args) => warnings.push(args.join(" ")) };
+  e.browser.action.setBadgeText = async value => { badge = value.text; };
+  await e.startBackground();
+  await e.drain();
+  const navigate = url => e.browser.tabs.onUpdated.emit(8, { status: "complete" }, { url });
+  e.browser.history.search = async () => [{ url: "https://first.test/", visitCount: 6 }];
+  await navigate("https://first.test/");
+  assert.equal(badge, "6");
+  e.browser.history.search = async () => { throw new Error("failed on https://private.test/"); };
+  await navigate("https://private.test/");
+  assert.equal(badge, "");
+  assert.equal(warnings.length, 1);
+  assert.doesNotMatch(warnings[0], /private\.test/);
+  e.browser.history.search = () => new Promise((_, reject) => { rejectSlow = reject; });
+  const slow = navigate("https://slow.test/");
+  e.browser.history.search = async () => [{ url: "https://next.test/", visitCount: 3 }];
+  await navigate("https://next.test/");
+  rejectSlow(new Error("delayed failure"));
+  await slow;
+  assert.equal(badge, "3");
+  assert.equal(warnings.length, 1);
+});
+
 test("selecting a domain scope resolves overlapping imported rules and can be undone", async () => {
   const rules = [
     { id: "narrow", enabled: true, pattern: "example.test*" },
