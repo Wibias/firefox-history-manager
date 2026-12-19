@@ -71,7 +71,7 @@ function makeEnvironment(initialData = {}, historyEntries = []) {
     idle: { onStateChanged: event(), setDetectionInterval() {} },
     action: { enable: async () => {}, setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} },
     contextMenus: { onClicked: event(), async removeAll() { calls.contextRebuilds++; }, create() {} },
-    tabs: { onUpdated: event(), onActivated: event(), get: async () => ({ url: "https://normal.test" }) },
+    tabs: { onUpdated: event(), onActivated: event(), query: async () => [], get: async () => ({ url: "https://normal.test" }) },
     browsingData: { remove: async (opts, types) => calls.browsingClears.push({ opts, types }) },
     downloads: { erase: async () => {} }
   };
@@ -392,4 +392,153 @@ test("restoring a rule snapshot does not edit history", async () => {
   assert.equal(e.data.autoDeleteMode,"blacklist");
   assert.equal(e.data.autoDeleteRules.length,0);
   assert.equal(e.data.lastRuleSnapshot.mode,"whitelist");
+});
+
+test("popup reactivates a disabled rule and replaces its previous scope in one undoable write", async () => {
+  const rules = [
+    { id: "narrow", enabled: true, pattern: "example.test*" },
+    { id: "broad", enabled: false, pattern: "*example.test*", label: "My label" }
+  ];
+  const e = makeEnvironment({ autoDeleteMode: "whitelist", autoDeleteRules: rules });
+  await e.startBackground();
+  await e.drain();
+  const send = e.browser.runtime.onMessage.callbacks[0];
+  const before = e.calls.storageWrites.length;
+  await send({ action: "addRule", url: "https://example.test/a", scope: "subdomains",
+    pattern: "*example.test*", label: "example.test" });
+  assert.deepEqual(e.data.autoDeleteRules, [{ ...rules[1], enabled: true }]);
+  assert.equal(e.calls.storageWrites.length - before, 1);
+  assert.deepEqual(e.data.lastRuleSnapshot.rules, rules);
+  assert.equal(await send({ action: "restoreRuleSnapshot" }), true);
+  assert.deepEqual(e.data.autoDeleteRules, rules);
+  assert.equal(e.data.autoDeleteMode, "whitelist");
+});
+
+test("context menu scope switches and removals are each reversible as one edit", async () => {
+  const initial = [{ id: "root", enabled: true, pattern: "example.test*" }];
+  const e = makeEnvironment({ autoDeleteRules: initial });
+  await e.startBackground();
+  await e.drain();
+  const click = () => e.browser.contextMenus.onClicked.emit(
+    { menuItemId: "hm-auto-delete-site-sub" }, { url: "https://example.test/" });
+  await click();
+  assert.deepEqual(e.data.autoDeleteRules.map(rule => rule.pattern), ["*example.test*"]);
+  assert.deepEqual(e.data.lastRuleSnapshot?.rules, initial);
+  const added = structuredClone(e.data.autoDeleteRules);
+  await click();
+  assert.deepEqual(e.data.autoDeleteRules, []);
+  assert.equal(await e.eval("restoreRuleSnapshot()"), true);
+  assert.deepEqual(e.data.autoDeleteRules, added);
+});
+
+test("undo tracks effective edits to rules and cookie exceptions, including after no-op imports", async () => {
+  const e = makeEnvironment();
+  await e.eval('addAutoDeleteRule("example.test*", "Example")');
+  assert.deepEqual(e.data.lastRuleSnapshot?.rules, []);
+  const [rule] = e.data.autoDeleteRules;
+  await e.context.toggleAutoDeleteRule(rule.id, false);
+  assert.deepEqual(e.data.lastRuleSnapshot.rules, [rule]);
+  const writes = e.calls.storageWrites.length;
+  await e.context.toggleAutoDeleteRule(rule.id, false);
+  await e.context.removeAutoDeleteRule("missing");
+  await e.context.importRules({ rules: [rule] });
+  assert.equal(e.calls.storageWrites.length, writes);
+  assert.equal(await e.context.restoreRuleSnapshot(), true);
+  assert.deepEqual(e.data.autoDeleteRules, [rule]);
+  await e.context.removeAutoDeleteRule(rule.id);
+  assert.deepEqual(e.data.lastRuleSnapshot.rules, [rule]);
+
+  await e.context.upsertVisitBrowsingOverride("*example.test*", "Example", { keepCookies: true });
+  assert.deepEqual(e.data.lastRuleSnapshot.overrides, []);
+  const [exception] = e.data.visitBrowsingOverrides;
+  await e.context.upsertVisitBrowsingOverride("*example.test*", "Example", { keepCookies: true });
+  assert.deepEqual(e.data.lastRuleSnapshot.overrides, []);
+  await e.context.removeVisitBrowsingOverride(exception.id);
+  assert.equal(await e.context.restoreRuleSnapshot(), true);
+  assert.deepEqual(e.data.visitBrowsingOverrides, [exception]);
+  await e.context.upsertVisitBrowsingOverride("*example.test*", "Example", {});
+  assert.deepEqual(e.data.lastRuleSnapshot.overrides, [exception]);
+});
+
+test("visit badge counts visits to this host, not URL, title or subdomain matches", async () => {
+  const e = makeEnvironment({ showVisitBadge: true }, [
+    { url: "https://example.test/one", visitCount: 6, lastVisitTime: 9 },
+    { url: "https://www.example.test/two", visitCount: 2, lastVisitTime: 8 },
+    { url: "https://others.test/?site=example.test", visitCount: 50, lastVisitTime: 7 },
+    { url: "https://example.test.evil.test/", visitCount: 11, lastVisitTime: 6 },
+    { url: "https://blog.example.test/", visitCount: 15, lastVisitTime: 5 },
+    { url: "https://news.test/", title: "example.test", visitCount: 30, lastVisitTime: 4 }
+  ]);
+  let badge;
+  e.browser.action.setBadgeText = async value => { badge = value.text; };
+  await e.startBackground();
+  await e.drain();
+  await e.context.updateTabBadge(7, "https://example.test/");
+  assert.equal(badge, "8");
+  e.visits[0].visitCount = 998;
+  await e.context.updateTabBadge(7, "https://example.test/");
+  assert.equal(badge, "999+");
+  e.browser.tabs.query = async () => [{ id: 7, url: "https://example.test/" }];
+  await e.browser.runtime.onMessage.callbacks[0]({ action: "deleteDomain", hostname: "example.test" });
+  await e.drain();
+  assert.equal(badge, "");
+  assert.equal(e.visits.length, 4);
+});
+
+test("a late history result cannot put the old site's badge on a new tab URL", async () => {
+  const e = makeEnvironment({ showVisitBadge: true });
+  let badge, release;
+  e.browser.action.setBadgeText = async value => { badge = value.text; };
+  await e.startBackground();
+  await e.drain();
+  e.browser.history.search = () => new Promise(resolve => { release = resolve; });
+  const slow = e.context.updateTabBadge(8, "https://old.test/");
+  await e.browser.tabs.onUpdated.emit(8, { status: "complete" }, { url: "about:blank" });
+  release([{ url: "https://old.test/", visitCount: 3 }]);
+  await slow;
+  assert.equal(badge, "");
+});
+
+test("a failed badge lookup clears only its own navigation and omits the URL from warnings", async () => {
+  const e = makeEnvironment({ showVisitBadge: true });
+  let badge, rejectSlow;
+  const warnings = [];
+  e.context.console = { ...console, warn: (...args) => warnings.push(args.join(" ")) };
+  e.browser.action.setBadgeText = async value => { badge = value.text; };
+  await e.startBackground();
+  await e.drain();
+  const navigate = url => e.browser.tabs.onUpdated.emit(8, { status: "complete" }, { url });
+  e.browser.history.search = async () => [{ url: "https://first.test/", visitCount: 6 }];
+  await navigate("https://first.test/");
+  assert.equal(badge, "6");
+  e.browser.history.search = async () => { throw new Error("failed on https://private.test/"); };
+  await navigate("https://private.test/");
+  assert.equal(badge, "");
+  assert.equal(warnings.length, 1);
+  assert.doesNotMatch(warnings[0], /private\.test/);
+  e.browser.history.search = () => new Promise((_, reject) => { rejectSlow = reject; });
+  const slow = navigate("https://slow.test/");
+  e.browser.history.search = async () => [{ url: "https://next.test/", visitCount: 3 }];
+  await navigate("https://next.test/");
+  rejectSlow(new Error("delayed failure"));
+  await slow;
+  assert.equal(badge, "3");
+  assert.equal(warnings.length, 1);
+});
+
+test("selecting a domain scope resolves overlapping imported rules and can be undone", async () => {
+  const rules = [
+    { id: "narrow", enabled: true, pattern: "example.test*" },
+    { id: "broad", enabled: true, pattern: "*example.test*" }
+  ];
+  const e = makeEnvironment({ autoDeleteRules: rules });
+  await e.startBackground();
+  await e.drain();
+  const send = e.browser.runtime.onMessage.callbacks[0];
+  await send({ action: "addRule", url: "https://example.test/", scope: "domain", pattern: "example.test*" });
+  const result = await send({ action: "getMatchingRules", url: "https://blog.example.test/" });
+  assert.equal(result.willDelete, false);
+  assert.deepEqual(e.data.autoDeleteRules, [rules[0]]);
+  await send({ action: "restoreRuleSnapshot" });
+  assert.deepEqual(e.data.autoDeleteRules, rules);
 });

@@ -11,6 +11,8 @@ Firefox-Erweiterung zum automatischen Bereinigen der Browser-Historie und zum so
 - Vor manueller globaler Bereinigung zeigt eine Vorschau Zeitraum, Datenarten und Beispiel-Domains.
 - Sofortiges Löschen der aktuellen Seite über das Popup.
 - Regeln, Ausnahmen und Whitelist für Domain-Bereinigung.
+- Die letzte Regeländerung oder Cookie-Ausnahme lässt sich wiederherstellen, auch beim Wechsel zwischen Domain und Subdomains. Gelöschte Historie bleibt gelöscht.
+- Das optionale Symbol zählt Besuche der aktuellen Domain unter den ersten 9.999 Suchtreffern und zeigt ab 1.000 Besuchen „999+“.
 - Optionaler NSFW-Filter auf Basis einer OISD-Domainliste.
 - Statistik und Export/Import der Einstellungen.
 
