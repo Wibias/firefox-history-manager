@@ -11,6 +11,8 @@ A Firefox extension for configurable browsing-history cleanup and immediate dele
 - Manual global cleanup previews the saved time range, data types and example domains before confirmation.
 - Delete the current site's history from the toolbar popup.
 - Domain and URL rules, exceptions, and allowlists.
+- Undo the last rule or cookie exception change, including a switch between domain and subdomain rules. This cannot recover deleted history.
+- Optional toolbar badge showing visits to the current host within the first 9,999 search results, capped at 999+.
 - Optional NSFW filtering with a bundled OISD list and optional online updates.
 - Cleanup statistics and settings import/export.
 
@@ -46,4 +48,4 @@ The versioned XPI and SHA-256 checksum are written to `dist/`. The builder reads
 
 ## Release status and licensing
 
-Version 1.9.2 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Version 1.9.3 is a release candidate. See the [CI runs](https://github.com/Wibias/firefox-history-manager/actions) for native regression and package verification. Live Firefox testing, signing and final privacy/provenance review remain outstanding. The project's original code is licensed under [MIT](LICENSE). Separately licensed third-party material retains its applicable license. Public source availability is not approval of a packaged release. The bundled OISD list is separately documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.3 (release candidate)
+
+- Restore the previous rules and cookie exceptions after changes from the popup, context menu or options. Switching scope is one undoable edit. Duplicate imports keep the previous restore point.
+- Reactivate an existing disabled rule when added again, preserving its name.
+- Count visits to the current host in the optional toolbar badge and ignore late results after navigation.
+
 ## 1.9.2 (release candidate)
 
 - Fix the toolbar popup collapsing into a narrow column in Firefox and Waterfox.

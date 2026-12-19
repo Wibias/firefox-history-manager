@@ -30,7 +30,11 @@ function shouldRespectCleanupCooldown(settings, force) {
 function refreshSettings() {
   const operation = settingsRefreshQueue.catch(() => {}).then(async () => {
     const settings = await getSettings();
+    const previousBadge = currentSettings?.showVisitBadge;
     currentSettings = settings;
+    if (previousBadge !== settings.showVisitBadge && (previousBadge || settings.showVisitBadge)) {
+      void refreshActiveBadges();
+    }
 
     let listDownloaded = false;
     if (settings.nsfwFilter.enabled) {
@@ -171,29 +175,48 @@ async function executeGlobalCleanup(force = false, confirmedScope = null) {
     }
   }, {deletedGlobal:1});
 
+  if (currentSettings?.showVisitBadge) void refreshActiveBadges();
   await notifyCleanup(settings, result);
   return result;
 }
 
+// Only the latest navigation may publish a count. Keep no browsing URLs
+// after the lookup and release pending tokens even when a tab closes.
+const badgeLookups = new Map();
+
 async function updateTabBadge(tabId, url) {
-  if (!currentSettings?.showVisitBadge || !isWebPage(url)) {
+  badgeLookups.delete(tabId);
+  if (!currentSettings?.showVisitBadge || !url || !isWebPage(url)) {
     await browser.action.setBadgeText({ text: "", tabId });
     return;
   }
 
-  const hostname = getHostname(url);
-  const results = await browser.history.search({
-    text: hostname,
-    maxResults: 9999,
-    startTime: 0
-  });
+  const token = Symbol();
+  badgeLookups.set(tabId, token);
+  try {
+    const hostname = getHostname(url);
+    const results = await browser.history.search({ text: hostname, maxResults: 9999, startTime: 0 });
+    if (badgeLookups.get(tabId) !== token) return;
 
-  const count = results.length;
-  await browser.action.setBadgeText({
-    text: count > 0 ? String(count > 999 ? "999+" : count) : "",
-    tabId
-  });
-  await browser.action.setBadgeBackgroundColor({ color: "#c0392b", tabId });
+    // Firefox also matches page titles, paths and other domains. Each
+    // history item represents a URL that may have more than one visit.
+    let count = 0;
+    for (const entry of results) {
+      if (!entry.url || getHostname(entry.url) !== hostname) continue;
+      count += entry.visitCount ?? 1;
+      if (count > 999) break;
+    }
+    const text = count > 999 ? "999+" : count > 0 ? String(count) : "";
+    await browser.action.setBadgeText({ text, tabId });
+    if (text) await browser.action.setBadgeBackgroundColor({ color: "#c0392b", tabId });
+  } finally {
+    if (badgeLookups.get(tabId) === token) badgeLookups.delete(tabId);
+  }
+}
+
+async function refreshActiveBadges() {
+  const tabs = await browser.tabs.query({ active: true }).catch(() => []);
+  await Promise.allSettled(tabs.map(tab => updateTabBadge(tab.id, tab.url)));
 }
 
 async function handleVisited(historyItem) {
@@ -321,23 +344,13 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 
 browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
-  if (changeInfo.status !== "complete" || !tab.url) return;
-
-  if (!isWebPage(tab.url)) {
-    await browser.action.setBadgeText({ text: "", tabId });
-    return;
-  }
-
-  await updateTabBadge(tabId, tab.url);
+  if (changeInfo.status !== "complete" && !changeInfo.url) return;
+  await updateTabBadge(tabId, tab.url).catch(() => {}); // The tab may have closed.
 });
 
 browser.tabs.onActivated.addListener(async (activeInfo) => {
   try {
     const tab = await browser.tabs.get(activeInfo.tabId);
-    if (!tab.url || !isWebPage(tab.url)) {
-      await browser.action.setBadgeText({ text: "", tabId: activeInfo.tabId });
-      return;
-    }
     await updateTabBadge(activeInfo.tabId, tab.url);
   } catch {
     // Tab may have closed.
@@ -361,39 +374,10 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
     return;
   }
 
-  if (info.menuItemId === "hm-auto-delete-site") {
-    await serializeSettings(async () => {
-    const settings = await getSettings();
-    const pattern = domainRule(hostname, false);
-    const existing = settings.autoDeleteRules.find(
-      (rule) => rule.enabled && rule.pattern.toLowerCase() === pattern.toLowerCase()
-    );
-    if (existing) {
-      await removeAutoDeleteRuleLocked(existing.id);
-    } else {
-      const broader = findSubdomainsRuleForUrl(tab.url, settings.autoDeleteRules);
-      if (broader) await removeAutoDeleteRuleLocked(broader.id);
-      await addAutoDeleteRuleLocked(pattern, hostname);
-    }
-    });
-    return;
-  }
-
-  if (info.menuItemId === "hm-auto-delete-site-sub") {
-    await serializeSettings(async () => {
-    const settings = await getSettings();
-    const pattern = domainRule(hostname, true);
-    const existing = settings.autoDeleteRules.find(
-      (rule) => rule.enabled && rule.pattern.toLowerCase() === pattern.toLowerCase()
-    );
-    if (existing) {
-      await removeAutoDeleteRuleLocked(existing.id);
-    } else {
-      const narrower = findDomainOnlyRuleForUrl(tab.url, settings.autoDeleteRules);
-      if (narrower) await removeAutoDeleteRuleLocked(narrower.id);
-      await addAutoDeleteRuleLocked(pattern, `${hostname} (+ Subdomains)`);
-    }
-    });
+  if (info.menuItemId === "hm-auto-delete-site" || info.menuItemId === "hm-auto-delete-site-sub") {
+    const scope = info.menuItemId === "hm-auto-delete-site" ? "domain" : "subdomains";
+    const { pattern, label } = urlToRule(tab.url, scope);
+    await addAutoDeleteRule(pattern, label, { url: tab.url, scope, toggle: true });
     return;
   }
 
@@ -427,31 +411,23 @@ browser.runtime.onMessage.addListener((message) => {
     case "saveSettings":
       return saveSettings(message.settings).then(refreshSettings);
     case "addRule":
-      return serializeSettings(async () => {
-        const settings = await getSettings();
-
-        if (message.url && message.scope === "subdomains") {
-          const redundant = findDomainOnlyRuleForUrl(message.url, settings.autoDeleteRules);
-          if (redundant) await removeAutoDeleteRuleLocked(redundant.id);
-        } else if (message.url && message.scope === "domain") {
-          const broader = findSubdomainsRuleForUrl(message.url, settings.autoDeleteRules);
-          if (broader) await removeAutoDeleteRuleLocked(broader.id);
-        }
-
-        await addAutoDeleteRuleLocked(message.pattern, message.label);
+      return addAutoDeleteRule(message.pattern, message.label, {
+        url: message.url, scope: message.scope
       }).then(refreshSettings);
     case "removeRule":
       return removeAutoDeleteRule(message.id).then(refreshSettings);
     case "toggleRule":
       return toggleAutoDeleteRule(message.id, message.enabled).then(refreshSettings);
     case "deleteDomain":
-      return getSettings().then((settings) => {
+      return getSettings().then(async (settings) => {
         const visit = resolveVisitBrowsingFlagsForHost(message.hostname, settings);
-        return deleteDomainHistory(message.hostname, {
+        const result = await deleteDomainHistory(message.hostname, {
           clearFormData: visit.formData,
           clearCookies: visit.cookies,
           clearCache: visit.cache
         });
+        if (settings.showVisitBadge) await refreshActiveBadges();
+        return result;
       });
     case "getVisitBrowsingForUrl":
       return getSettings().then((settings) => {
